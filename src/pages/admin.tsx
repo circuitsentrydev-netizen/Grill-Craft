@@ -434,10 +434,10 @@ function AdminPage() {
       title: dealForm.title.trim(),
       description: dealForm.description.trim(),
       priceRand: Number(dealForm.priceRand),
-      ...(dealForm.originalPriceRand ? { originalPriceRand: Number(dealForm.originalPriceRand) } : {}),
-      ...(dealForm.imageUrl.trim() ? { imageUrl: dealForm.imageUrl.trim() } : {}),
-      ...(dealForm.startsAt ? { startsAt: toIsoOrUndefined(dealForm.startsAt) } : {}),
-      ...(dealForm.endsAt ? { endsAt: toIsoOrUndefined(dealForm.endsAt) } : {}),
+      originalPriceRand: dealForm.originalPriceRand ? Number(dealForm.originalPriceRand) : null,
+      imageUrl: dealForm.imageUrl.trim() || null,
+      startsAt: dealForm.startsAt ? toIsoOrUndefined(dealForm.startsAt) : null,
+      endsAt: dealForm.endsAt ? toIsoOrUndefined(dealForm.endsAt) : null,
       active: dealForm.active,
     };
     try {
