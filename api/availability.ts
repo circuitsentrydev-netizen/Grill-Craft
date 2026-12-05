@@ -1,6 +1,6 @@
-import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "../lib/_auth";
-import { database } from "../lib/_database";
-import { fail, methodNotAllowed, ok, publicError, requestBody } from "../lib/_http";
+import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "./lib/_auth";
+import { database } from "./lib/_database";
+import { fail, methodNotAllowed, ok, publicError, requestBody } from "./lib/_http";
 import type { ApiRequest, ApiResponse } from "../lib/_http";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
