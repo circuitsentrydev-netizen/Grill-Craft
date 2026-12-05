@@ -42,8 +42,7 @@ type YocoPaymentEvent = {
     amount?: number;
     currency?: string;
     status?: string;
-    mode?: string;
-    metadata?: { checkoutId?: string };
+    metadata?: { orderId?: string };
   };
 };
 
@@ -63,7 +62,7 @@ export default async function handler(req: IncomingMessage, res: ApiResponse) {
 
     const event = JSON.parse(raw.toString("utf8")) as YocoPaymentEvent;
     const eventId = header(req, "webhook-id");
-    const checkoutId = event.payload?.metadata?.checkoutId;
+    const orderId = event.payload?.metadata?.orderId;
 
     if (!eventId || !event.type || !event.payload) {
       return res.status(400).json({ error: "Invalid webhook event." });
@@ -71,22 +70,19 @@ export default async function handler(req: IncomingMessage, res: ApiResponse) {
     if (event.type !== "payment.succeeded" && event.type !== "payment.failed") {
       return res.status(200).json({ received: true, ignored: true });
     }
-    if (!checkoutId) {
-      return res.status(400).json({ error: "Checkout reference is missing." });
+    if (!orderId) {
+      return res.status(400).json({ error: "Order reference is missing." });
     }
 
     const sql = database();
     const rows = (await sql`
-      SELECT id, total_rand, yoco_checkout_id
+      SELECT id, total_rand, payment_status
       FROM orders
-      WHERE yoco_checkout_id = ${checkoutId}
+      WHERE id = ${orderId}
       LIMIT 1
-    `) as { id: string; total_rand: number | string; yoco_checkout_id: string | null }[];
+    `) as { id: string; total_rand: number | string; payment_status: string }[];
     const order = rows[0];
-
-    if (!order || order.yoco_checkout_id !== checkoutId) {
-      return res.status(200).json({ received: true, ignored: true });
-    }
+    if (!order) return res.status(200).json({ received: true, ignored: true });
 
     if (event.type === "payment.succeeded") {
       if (event.payload.currency !== "ZAR") {
@@ -115,9 +111,9 @@ export default async function handler(req: IncomingMessage, res: ApiResponse) {
         await sql`
           UPDATE orders
           SET payment_status = 'paid',
-              payment_reference = ${checkoutId},
+              payment_reference = ${event.payload.id ?? eventId},
               updated_at = NOW()
-          WHERE id = ${order.id}
+          WHERE id = ${order.id} AND payment_status <> 'paid'
         `;
         await sql`
           INSERT INTO order_events (order_id, event_type, message)
