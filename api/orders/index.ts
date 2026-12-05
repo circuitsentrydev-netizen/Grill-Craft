@@ -73,9 +73,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     const sql = database();
     const id = randomUUID();
-    const weekday = new Intl.DateTimeFormat("en-ZA", { weekday: "long", timeZone: "Africa/Johannesburg" }).format(new Date());
-    if (!dealId && itemType === "saturday_spread" && weekday !== "Friday") {
-      return fail(res, 409, "The Saturday Spread must be ordered on Friday.");
+    if (!dealId && itemType === "saturday_spread") {
+      const availability = (await sql`SELECT setting_value FROM site_settings WHERE setting_key = 'saturday_spread_available' LIMIT 1`) as { setting_value: boolean }[];
+      if (availability[0]?.setting_value === false) {
+        return fail(res, 409, "The Saturday Spread is currently unavailable. Please check back or contact Grill Craft on WhatsApp.");
+      }
     }
     const rows = dealId
       ? ((await sql`
