@@ -13,7 +13,7 @@ const items = [
 
 export default function MenuPage() {
   const choose = async (key: string) => {
-    try { await fetch("/api/customer-auth?action=me", { credentials: "same-origin" }); window.location.assign("/?checkout=1&item=" + encodeURIComponent(key)); }
+    try { const session = await fetch("/api/customer-auth?action=me", { credentials: "same-origin" }); if (!session.ok) throw new Error("Sign in first"); window.location.assign("/?checkout=1&item=" + encodeURIComponent(key)); }
     catch { const params = new URLSearchParams({ next: "order", item: key }); window.location.assign("/login?" + params.toString()); }
   };
   return <main className="site-shell gc-public-page">
