@@ -3,6 +3,8 @@ import { database } from "./lib/_database.js";
 import { fail, methodNotAllowed, ok, publicError, requestBody } from "./lib/_http.js";
 import type { ApiRequest, ApiResponse } from "./lib/_http.js";
 
+type MenuRow = { key: string; title: string; price: number; description: string; active: boolean };
+
 const seed = [
   ["quarter_chicken_chips","Quarter chicken & chips",50,"A quarter flame-grilled chicken served with golden chips."],
   ["half_chicken_chips","Half chicken & chips",90,"Half a flame-grilled chicken with a generous portion of chips."],
@@ -43,7 +45,7 @@ export default async function handler(req: ApiRequest,res: ApiResponse) {
     const price=Number(body?.price);
     const active=body?.active;
     if (!seed.some(x=>x[0]===key) || !title || title.length>100 || !description || description.length>400 || !Number.isFinite(price) || price<=0 || price>100000 || typeof active!=="boolean") return fail(res,400,"Check the menu item details.");
-    const rows=await sql`UPDATE menu_items SET title=${title},price_rand=${price},description=${description},active=${active},updated_at=NOW() WHERE item_key=${key} RETURNING item_key AS key,title,price_rand AS price,description,active`;
+    const rows = (await sql`UPDATE menu_items SET title=${title},price_rand=${price},description=${description},active=${active},updated_at=NOW() WHERE item_key=${key} RETURNING item_key AS key,title,price_rand AS price,description,active`) as MenuRow[];
     return ok(res,{item:rows[0]});
   } catch(error) { return publicError(res,error); }
 }
