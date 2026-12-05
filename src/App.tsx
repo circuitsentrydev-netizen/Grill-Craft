@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Flame, LoaderCircle, Menu, MessageCircle, X } from 'lucide-react';
 import { Route, Switch } from 'wouter';
 import AdminPage from '@/pages/admin';
-import NotFound from '@/pages/not-found';
+import NotFound from '@/pages/not-found';\nimport CustomerAuthPage from '@/pages/customer-auth';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
@@ -34,7 +34,7 @@ function PublicSite() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedFlavour, setSelectedFlavour] = useState(flavours[0]);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<'whatsapp' | 'cash' | 'eft' | 'yoco'>('whatsapp');
+  const [paymentMethod, setPaymentMethod] = useState<'in_person' | 'delivery' | 'pickup' | 'bank_transfer' | 'yoco'>('in_person');
   const [orderError, setOrderError] = useState('');
   const [submittedOrder, setSubmittedOrder] = useState<OrderResponse['order'] | null>(null);
   const [orderOffer, setOrderOffer] = useState<OrderOffer>({
@@ -50,7 +50,7 @@ function PublicSite() {
     sauceOption: 'none',
   });
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [spreadAvailable, setSpreadAvailable] = useState(true);
+  const [spreadAvailable, setSpreadAvailable] = useState(true);\n  const [customerSignedIn, setCustomerSignedIn] = useState(false);\n  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
   useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
@@ -158,7 +158,7 @@ function PublicSite() {
         </a>
         <nav className={`header-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
           <a href="#spread" onClick={() => setMenuOpen(false)}>The Saturday Spread</a>
-          <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>
+          <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>\n          <a href={customerSignedIn ? "/" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
           <button className="header-order" onClick={() => handleOrder()} data-testid="button-order-header">
             Order now <ArrowUpRight size={16} aria-hidden="true" />
           </button>
@@ -332,7 +332,7 @@ function PublicSite() {
           <span>Delivery: orders over R200 in Wentworth, Bluff and Merebank. Other areas quoted by distance.</span>
         </div>
         <div className="footer-utility">
-          <a className="footer-admin" href="/track">Track order</a>
+          <a className="footer-admin" href="/track">Track order</a>\n          <a className="footer-admin" href="/login">Customer login</a>
           <a className="footer-admin" href="/admin" data-testid="link-admin">Admin</a>
           <span className="footer-mark" aria-hidden="true">GC—02</span>
         </div>
@@ -356,7 +356,7 @@ function PublicSite() {
                 </p>
                 <p className="dialog-footnote">Estimated total · R{submittedOrder.totalRand.toFixed(0)}</p>
                 {orderError && <p className="form-error" role="alert">{orderError}</p>}
-                <p className="dialog-footnote">Payment choice: {paymentMethod === 'eft' ? 'EFT / pay-to-account — request verified account details on WhatsApp.' : paymentMethod === 'cash' ? 'Cash — pay when collecting or receiving your order.' : paymentMethod === 'yoco' ? 'Yoco online checkout.' : 'WhatsApp — confirm your order directly with Fred.'}</p>
+                <p className="dialog-footnote">Payment choice: {paymentMethod === 'bank_transfer' ? 'Bank transfer — request verified account details on WhatsApp.' : paymentMethod === 'delivery' ? 'Pay in person when your order is delivered.' : paymentMethod === 'pickup' ? 'Pay in person when collecting your order.' : 'Pay in person when placing or confirming your order.'}</p>
                 <a className="dialog-done" target="_blank" rel="noreferrer" href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER || '27718718052').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello Grill Craft, I have placed order ${submittedOrder.id.slice(0, 8).toUpperCase()} for ${orderForm.quantity} x ${orderOffer.title}. Flavour: ${selectedFlavour}. Total: R${submittedOrder.totalRand.toFixed(2)}. Payment: ${paymentMethod.toUpperCase()}. Name: ${orderForm.customerName}. Please confirm my order.`)}`}> <MessageCircle size={16} /> Send order to WhatsApp <ArrowUpRight size={16} /></a>
                 <a className="text-order" href={'/track?order=' + encodeURIComponent(submittedOrder.id)}>Track this order</a>
                 <button className="dialog-done" onClick={() => setOrderInfoOpen(false)} data-testid="button-close-order-success">
@@ -557,7 +557,7 @@ function App() {
     <Switch>
       <Route path="/" component={PublicSite} />
       <Route path="/admin" component={AdminPage} />
-      <Route path="/track" component={TrackPage} />
+      <Route path="/track" component={TrackPage} />\n      <Route path="/login" component={CustomerAuthPage} />\n      <Route path="/register" component={CustomerAuthPage} />
       <Route component={NotFound} />
     </Switch>
   );
