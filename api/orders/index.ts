@@ -122,7 +122,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
     await sql`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check`;
     const id = randomUUID();
-    if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
+    let selectedMenuItem: { title: string; price: number } | null = null;
+    if (menuItemKey) {
+      await sql`CREATE TABLE IF NOT EXISTS menu_items (item_key TEXT PRIMARY KEY, title TEXT NOT NULL, price_rand NUMERIC(10,2) NOT NULL, description TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
+      const menuRows = await sql`SELECT title, price_rand AS price FROM menu_items WHERE item_key = ${menuItemKey} AND active = TRUE LIMIT 1` as { title: string; price: number }[];
+      selectedMenuItem = menuRows[0] || null;
+      if (!selectedMenuItem) return fail(res, 409, "That menu item is no longer available.");
+    }
     if (!dealId && !menuItemKey) {
       await sql`CREATE TABLE IF NOT EXISTS site_settings (
         setting_key TEXT PRIMARY KEY,
@@ -164,9 +170,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
               payment_status, payment_provider, payment_reference
             )
             VALUES (
-              ${id}, ${customerId}, ${customerName}, ${phone}, ${menuItems[menuItemKey].title},
-              ${menuItems[menuItemKey].price}, NULL, ${flavour}, ${quantity},
-              ${quantity * menuItems[menuItemKey].price}, ${notes}, 'new', ${sauceOption},
+              ${id}, ${customerId}, ${customerName}, ${phone}, ${selectedMenuItem!.title},
+              ${selectedMenuItem!.price}, NULL, ${flavour}, ${quantity},
+              ${quantity * Number(selectedMenuItem!.price)}, ${notes}, 'new', ${sauceOption},
               ${paymentStatus}, ${paymentProvider}, ${paymentReference}
             )
             RETURNING id, customer_name, phone, item_name, unit_price_rand,
