@@ -4,8 +4,11 @@ CREATE TABLE IF NOT EXISTS customer_accounts (
   email TEXT NOT NULL UNIQUE,
   password_salt TEXT NOT NULL,
   password_hash TEXT NOT NULL,
+  phone TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE customer_accounts ADD COLUMN IF NOT EXISTS phone TEXT;
 
 CREATE TABLE IF NOT EXISTS site_settings (
   setting_key TEXT PRIMARY KEY,
@@ -34,6 +37,8 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 -- Additive columns keep this script safe for databases created from earlier versions.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS sauce_option TEXT NOT NULL DEFAULT 'none';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'pending';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_provider TEXT NOT NULL DEFAULT 'manual';
