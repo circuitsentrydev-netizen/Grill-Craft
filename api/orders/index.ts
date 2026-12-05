@@ -16,7 +16,7 @@ function customerSessionId(req: ApiRequest): string | null {
   const raw = req.cookies?.gc_customer_session || (typeof req.headers.cookie === "string" ? req.headers.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("gc_customer_session="))?.slice("gc_customer_session=".length) : undefined);
   const secret = process.env.SESSION_SECRET;
   if (!raw || !secret || secret.length < 32) return null;
-  try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return false; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return false; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now() ? session.id : null; } catch { return null; }
+  try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return null; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return null; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now() ? session.id : null; } catch { return null; }
 }
 
 const menuItems: Record<string, { title: string; price: number }> = {
@@ -52,7 +52,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!id || !phone) return fail(res, 400, "Enter your order reference and phone number.");
     try {
       const sql = database();
-      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
+      const rows = (await sql`SELECT id, customer_id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
       const order = rows[0];
@@ -125,7 +125,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     await sql`ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded', 'cash_on_collection', 'awaiting_transfer', 'pay_on_in_person', 'pay_on_delivery', 'pay_on_pickup'))`;
     const id = randomUUID();
     if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
-    if (!dealId && itemType === "saturday_spread") {
+    if (!dealId && !menuItemKey && itemType === "saturday_spread") {
       await sql`CREATE TABLE IF NOT EXISTS site_settings (
         setting_key TEXT PRIMARY KEY,
         setting_value JSONB NOT NULL,
@@ -182,7 +182,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
               payment_status, payment_provider, payment_reference
             )
             VALUES (
-              ${id}, ${customerName}, ${phone}, 'Whole Chicken', 170, NULL,
+              ${id}, ${customerId}, ${customerName}, ${phone}, 'Whole Chicken', 170, NULL,
               ${flavour}, ${quantity}, ${quantity * 170}, ${notes}, 'new', ${sauceOption},
               ${paymentStatus}, ${paymentProvider}, ${paymentReference}
             )
@@ -196,7 +196,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
               payment_status, payment_provider, payment_reference
             )
             VALUES (
-              ${id}, ${customerName}, ${phone}, 'Saturday Spread', 220, NULL,
+              ${id}, ${customerId}, ${customerName}, ${phone}, 'Saturday Spread', 220, NULL,
               ${flavour}, ${quantity}, ${quantity * 220}, ${notes}, 'new', ${sauceOption},
               ${paymentStatus}, ${paymentProvider}, ${paymentReference}
             )
