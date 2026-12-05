@@ -71,10 +71,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const dealId = optionalText(body?.dealId, 100);
   const sauceOption = body?.sauceOption === "smothered" ? "smothered" : "none";
   const itemType = body?.itemType === "whole_chicken" ? "whole_chicken" : "saturday_spread";
-  const paymentMethod = body?.paymentMethod === "cash" || body?.paymentMethod === "eft" || body?.paymentMethod === "yoco" ? body.paymentMethod : "whatsapp";
-  const paymentStatus = paymentMethod === "cash" ? "cash_on_collection" : "pending";
-  const paymentProvider = paymentMethod === "yoco" ? "yoco" : "manual";
-  const paymentReference = paymentMethod === "yoco" ? null : paymentMethod;
+  const paymentMethod = typeof body?.paymentMethod === "string" ? body.paymentMethod : "in_person";
+  const allowedPayments = new Set(["in_person", "delivery", "pickup", "bank_transfer"]);
+  if (paymentMethod === "yoco") return fail(res, 409, "Yoco online payments are coming soon. Please choose another payment method.");
+  if (!allowedPayments.has(paymentMethod)) return fail(res, 400, "Choose a valid payment method.");
+  const paymentStatus = paymentMethod === "bank_transfer" ? "awaiting_transfer" : "pay_on_" + paymentMethod;
+  const paymentProvider = paymentMethod === "bank_transfer" ? "bank_transfer" : "manual";
+  const paymentReference = paymentMethod;
   const quantity = Number(body?.quantity);
 
   if (
