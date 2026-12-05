@@ -50,6 +50,8 @@ function PublicSite() {
     sauceOption: 'none',
   });
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [spreadAvailable, setSpreadAvailable] = useState(true);
+  useEffect(() => { let active = true; apiRequest('/api/availability').then((result: { saturdaySpreadAvailable: boolean }) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
 
@@ -214,8 +216,8 @@ function PublicSite() {
                   </li>
                 ))}
               </ul>
-              <p className="order-deadline">ORDER BY FRIDAY</p>
-              <button className="poster-order" onClick={() => handleOrder()} data-testid="button-order-saturday">
+              <p className="order-deadline">{spreadAvailable ? "AVAILABLE TO ORDER TODAY" : "CURRENTLY UNAVAILABLE"}</p>
+              <button className="poster-order" onClick={() => handleOrder()} disabled={!spreadAvailable} data-testid="button-order-saturday">
                 <MessageCircle size={21} aria-hidden="true" />
                 <span>Order Saturday’s</span>
                 <ArrowUpRight size={19} aria-hidden="true" />
@@ -244,7 +246,7 @@ function PublicSite() {
               <h3>Two halves. Full-on feast.</h3>
               <p className="deal-description">Two half chickens, homemade coleslaw, medium chips and four rotis. Choose Peri-Peri or Moroccan.</p>
               <p className="deal-price"><strong>R220</strong></p>
-              <button className="deal-order" onClick={() => handleOrder()} data-testid="card-order-saturday">Select this meal <ArrowUpRight size={16} aria-hidden="true" /></button>
+              <button className="deal-order" onClick={() => handleOrder()} disabled={!spreadAvailable} data-testid="card-order-saturday">Select this meal <ArrowUpRight size={16} aria-hidden="true" /></button>
             </div>
           </article>
           <article className="deal-card menu-product-card">
@@ -312,8 +314,8 @@ function PublicSite() {
         </div>
         <div className="closing-action">
           <p>Saturday Spread · R220</p>
-          <button className="text-order" onClick={() => handleOrder()} data-testid="button-order-footer">
-            Order by Friday <ArrowUpRight size={17} aria-hidden="true" />
+          <button className="text-order" onClick={() => handleOrder()} disabled={!spreadAvailable} data-testid="button-order-footer">
+            {spreadAvailable ? "Order today" : "Currently unavailable"} <ArrowUpRight size={17} aria-hidden="true" />
           </button>
           <button className="text-order" onClick={handleWholeChicken} data-testid="button-order-whole-chicken">
             Whole chicken · R170 <ArrowUpRight size={17} aria-hidden="true" />
