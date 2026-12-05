@@ -33,6 +33,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (req.method === "GET") {
       try {
         const sql = database();
+        await sql`CREATE TABLE IF NOT EXISTS site_settings (
+          setting_key TEXT PRIMARY KEY,
+          setting_value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`;
+        await sql`INSERT INTO site_settings (setting_key, setting_value)
+          VALUES ('saturday_spread_available', 'true'::jsonb)
+          ON CONFLICT (setting_key) DO NOTHING`;
         const rows = (await sql`SELECT setting_value FROM site_settings WHERE setting_key = 'saturday_spread_available' LIMIT 1`) as { setting_value: boolean }[];
         return ok(res, { saturdaySpreadAvailable: rows[0]?.setting_value !== false });
       } catch (error) { return publicError(res, error); }
@@ -44,6 +52,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (typeof body?.saturdaySpreadAvailable !== "boolean") return fail(res, 400, "Choose whether the Saturday Spread is available.");
       try {
         const sql = database();
+        await sql`CREATE TABLE IF NOT EXISTS site_settings (
+          setting_key TEXT PRIMARY KEY,
+          setting_value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )`;
         await sql`INSERT INTO site_settings (setting_key, setting_value, updated_at) VALUES ('saturday_spread_available', to_jsonb(${body.saturdaySpreadAvailable}::boolean), NOW()) ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`;
         return ok(res, { saturdaySpreadAvailable: body.saturdaySpreadAvailable });
       } catch (error) { return publicError(res, error); }
