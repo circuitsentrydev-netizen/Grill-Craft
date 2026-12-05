@@ -832,3 +832,6 @@
   .gc-summary-strip { border-radius: 12px; }
   .gc-panel { border-radius: 13px; }
 }
+
+.gc-panel-tools { display:flex; align-items:center; gap:10px; }
+@media(max-width:650px){.gc-panel-tools{align-items:flex-end;flex-direction:column}.gc-panel-heading{gap:12px}.gc-panel-heading h2{font-size:25px}}
