@@ -103,6 +103,111 @@ function PublicSite() {
     setOrderInfoOpen(true);
   };
 
+mport { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowUpRight, Check, Flame, LoaderCircle, Menu, MessageCircle, X } from 'lucide-react';
+import { Route, Switch } from 'wouter';
+import AdminPage from '@/pages/admin';
+import NotFound from '@/pages/not-found';\nimport CustomerAuthPage from '@/pages/customer-auth';
+import { apiRequest } from '@/lib/api';
+
+const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
+
+type Deal = {
+  id: string;
+  title: string;
+  description: string;
+  priceRand: number;
+  originalPriceRand: number | null;
+  imageUrl: string | null;
+};
+
+type OrderResponse = {
+  order: {
+    id: string;
+    totalRand: number;
+  };
+};
+
+type OrderOffer = {
+  id: string | null;
+  title: string;
+  priceRand: number;
+};
+
+function PublicSite() {
+  const [orderInfoOpen, setOrderInfoOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedFlavour, setSelectedFlavour] = useState(flavours[0]);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'in_person' | 'delivery' | 'pickup' | 'bank_transfer' | 'yoco'>('in_person');
+  const [orderError, setOrderError] = useState('');
+  const [submittedOrder, setSubmittedOrder] = useState<OrderResponse['order'] | null>(null);
+  const [orderOffer, setOrderOffer] = useState<OrderOffer>({
+    id: null,
+    title: 'Saturday Spread',
+    priceRand: 220,
+  });
+  const [orderForm, setOrderForm] = useState({
+    customerName: '',
+    phone: '',
+    quantity: '1',
+    notes: '',
+    sauceOption: 'none',
+  });
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [spreadAvailable, setSpreadAvailable] = useState(true);\n  const [customerSignedIn, setCustomerSignedIn] = useState(false);\n  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
+  useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
+  const [dealsError, setDealsError] = useState('');
+  const [dealsLoading, setDealsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!orderInfoOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOrderInfoOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [orderInfoOpen]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ deals: Deal[] }>('/api/deals')
+      .then((result) => {
+        if (active) setDeals(result.deals);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setDealsError(error instanceof Error ? error.message : 'Specials could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (active) setDealsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleWholeChicken = () => {
+    setMenuOpen(false);
+    setSubmittedOrder(null);
+    setOrderError('');
+    setOrderOffer({ id: null, title: 'Whole Chicken', priceRand: 170 });
+    setOrderInfoOpen(true);
+  };
+
+  const handleOrder = (deal?: Deal) => {
+    setMenuOpen(false);
+    setSubmittedOrder(null);
+    setOrderError('');
+    setOrderOffer(
+      deal
+        ? { id: deal.id, title: deal.title, priceRand: deal.priceRand }
+        : { id: null, title: 'Saturday Spread', priceRand: 220 },
+    );
+    setOrderInfoOpen(true);
+  };
+
   const startYocoPayment = async (orderId: string) => {
     const checkout = await apiRequest<{ checkoutUrl: string }>('/api/payments/create', {
       method: 'POST',
