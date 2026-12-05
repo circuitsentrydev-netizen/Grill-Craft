@@ -87,6 +87,7 @@ function PublicSite() {
   }, []);
 
   const handleWholeChicken = () => {
+    if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
     setMenuOpen(false);
     setSubmittedOrder(null);
     setOrderError('');
@@ -95,6 +96,7 @@ function PublicSite() {
   };
 
   const handleOrder = (deal?: Deal) => {
+    if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
     setMenuOpen(false);
     setSubmittedOrder(null);
     setOrderError('');
