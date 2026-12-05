@@ -10,7 +10,7 @@ import AccountPage from '@/pages/account';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
-const menuItems = [
+const defaultMenuItems = [
   { key: 'quarter_chicken_chips', title: 'Quarter chicken & chips', price: 50, description: 'A quarter flame-grilled chicken served with golden chips.' },
   { key: 'half_chicken_chips', title: 'Half chicken & chips', price: 90, description: 'Half a flame-grilled chicken with a generous portion of chips.' },
   { key: 'full_chicken_chips', title: 'Full chicken & chips', price: 150, description: 'A whole flame-grilled chicken served with chips.' },
@@ -64,6 +64,7 @@ function PublicSite() {
     sauceOption: 'none',
   });
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [menuItems, setMenuItems] = useState(defaultMenuItems);
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [customerSignedIn, setCustomerSignedIn] = useState(false);
   useEffect(() => {
@@ -75,8 +76,7 @@ function PublicSite() {
         setOrderForm((current) => ({ ...current, customerName: session.customer.name || current.customerName, phone: session.customer.phone || current.phone }));
         if (params.get('checkout') !== '1') return;
         const item = params.get('item');
-        if (item === 'whole_chicken') setOrderOffer({ id: null, title: 'Whole Chicken', priceRand: 170 });
-        else if (item && item !== 'saturday_spread') {
+        if (item && item !== 'saturday_spread') {
           const selected = menuItems.find((entry) => entry.key === item);
           if (selected) setOrderOffer({ id: null, title: selected.title, priceRand: selected.price, menuItemKey: selected.key });
         } else if (item === 'saturday_spread') setOrderOffer({ id: null, title: 'Saturday Spread', priceRand: 220 });
@@ -95,6 +95,7 @@ function PublicSite() {
     };
     void checkSession();
   }, []);
+  useEffect(() => { let active = true; apiRequest<{ items: typeof defaultMenuItems }>('/api/menu').then(result => { if (active) setMenuItems(result.items); }).catch(() => undefined); return () => { active = false; }; }, []);
   useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
@@ -126,15 +127,6 @@ function PublicSite() {
       active = false;
     };
   }, []);
-
-  const handleWholeChicken = () => {
-    if (!customerSignedIn) { window.location.assign('/login?next=order&item=whole_chicken'); return; }
-    setMenuOpen(false);
-    setSubmittedOrder(null);
-    setOrderError('');
-    setOrderOffer({ id: null, title: 'Whole Chicken', priceRand: 170 });
-    setOrderInfoOpen(true);
-  };
 
   const handleMenuItem = (item: typeof menuItems[number]) => {
     if (!customerSignedIn) { window.location.assign('/login?next=order&item=' + encodeURIComponent(item.key)); return; }
@@ -290,16 +282,6 @@ function PublicSite() {
               <p className="deal-description">Two half chickens, homemade coleslaw, medium chips and four rotis. Choose Peri-Peri or Moroccan.</p>
               <p className="deal-price"><strong>R220</strong></p>
               <button className="deal-order" onClick={() => handleOrder()} disabled={!spreadAvailable} data-testid="card-order-saturday">Select this meal <ArrowUpRight size={16} aria-hidden="true" /></button>
-            </div>
-          </article>
-          <article className="deal-card menu-product-card">
-            <div className="deal-image deal-image-placeholder menu-product-art chicken-art" aria-hidden="true"><Flame /></div>
-            <div className="deal-copy">
-              <p className="deal-label">FROM THE GRILL</p>
-              <h3>Whole chicken</h3>
-              <p className="deal-description">A flame-grilled favourite. Select your flavour and quantity when placing the order.</p>
-              <p className="deal-price"><strong>R170</strong></p>
-              <button className="deal-order" onClick={handleWholeChicken} data-testid="card-order-whole-chicken">Select this meal <ArrowUpRight size={16} aria-hidden="true" /></button>
             </div>
           </article>
           {menuItems.map((item) => (
