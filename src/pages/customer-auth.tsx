@@ -14,7 +14,10 @@ export default function CustomerAuthPage() {
       const response = await fetch("/api/customer-auth?action=" + mode, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email, password }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not sign in.");
-      window.location.assign(new URLSearchParams(window.location.search).get("next") === "order" ? "/?checkout=1" : "/");
+      const params = new URLSearchParams(window.location.search);
+      const returnToOrder = params.get("next") === "order";
+      const checkoutUrl = "/?checkout=1" + (params.get("item") ? "&item=" + encodeURIComponent(params.get("item")!) : "") + (params.get("deal") ? "&deal=" + encodeURIComponent(params.get("deal")!) : "");
+      window.location.assign(returnToOrder ? checkoutUrl : "/");
     } catch (e) { setError(e instanceof Error ? e.message : "Please try again."); }
     finally { setPending(false); }
   };
