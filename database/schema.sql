@@ -1,3 +1,12 @@
+CREATE TABLE IF NOT EXISTS site_settings (
+  setting_key TEXT PRIMARY KEY,
+  setting_value JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO site_settings (setting_key, setting_value)
+VALUES ('saturday_spread_available', 'true'::jsonb)
+ON CONFLICT (setting_key) DO NOTHING;
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   customer_name TEXT NOT NULL,
