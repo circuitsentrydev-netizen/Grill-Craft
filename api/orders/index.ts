@@ -122,7 +122,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const sql = database();
     await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
     await sql`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check`;
-    await sql`ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded', 'cash_on_collection', 'awaiting_transfer', 'pay_on_in_person', 'pay_on_delivery', 'pay_on_pickup'))`;
     const id = randomUUID();
     if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
     if (!dealId && !menuItemKey && itemType === "saturday_spread") {
