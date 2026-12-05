@@ -1,6 +1,6 @@
-import { database, type OrderRow } from "../lib/_database";
-import { fail, methodNotAllowed, ok, publicError, requestBody, requiredText } from "../lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+import { database, type OrderRow } from "../lib/_database.js";
+import { fail, methodNotAllowed, ok, publicError, requestBody, requiredText } from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
