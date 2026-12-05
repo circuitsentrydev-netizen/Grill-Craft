@@ -13,8 +13,10 @@ async function ensureCustomerAccounts(sql: ReturnType<typeof database>) {
     email TEXT NOT NULL UNIQUE,
     password_salt TEXT NOT NULL,
     password_hash TEXT NOT NULL,
+    phone TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+  await sql`ALTER TABLE customer_accounts ADD COLUMN IF NOT EXISTS phone TEXT`;
 }
 function secret() {
   const value = process.env.SESSION_SECRET;
@@ -52,10 +54,31 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await ensureCustomerAccounts(sql);
-      const rows = (await sql`SELECT id, full_name, email FROM customer_accounts WHERE id = ${id} LIMIT 1`) as { id: string; full_name: string; email: string }[];
+      const rows = (await sql`SELECT id, full_name, email, phone FROM customer_accounts WHERE id = ${id} LIMIT 1`) as { id: string; full_name: string; email: string; phone: string | null }[];
       if (!rows[0]) return fail(res, 401, "Please sign in.");
-      return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email } });
+      return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email, phone: rows[0].phone || "" } });
     } catch (error) { return publicError(res, error); }
+  }
+  if (req.method === "PATCH" && action === "profile") {
+    if (!requireSameOrigin(req, res)) return;
+    const id = currentId(req);
+    if (!id) return fail(res, 401, "Please sign in.");
+    const body = requestBody(req.body);
+    const name = requiredText(body?.name, 100);
+    const email = requiredText(body?.email, 254)?.toLowerCase();
+    const phone = requiredText(body?.phone, 32);
+    if (!name || !email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !phone || !/^\\+?[0-9()\\s.-]{7,32}$/.test(phone))
+      return fail(res, 400, "Enter a valid name, email address and mobile number.");
+    try {
+      const sql = database();
+      await ensureCustomerAccounts(sql);
+      const rows = await sql`UPDATE customer_accounts SET full_name = ${name}, email = ${email}, phone = ${phone} WHERE id = ${id} RETURNING id, full_name, email, phone`;
+      if (!rows[0]) return fail(res, 404, "Account not found.");
+      return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email, phone: rows[0].phone } });
+    } catch (error) {
+      if (error instanceof Error && error.message.toLowerCase().includes("unique")) return fail(res, 409, "That email address is already used by another account.");
+      return publicError(res, error);
+    }
   }
   if (req.method !== "POST") return methodNotAllowed(res, ["GET", "POST"]);
   if (!requireSameOrigin(req, res)) return;
