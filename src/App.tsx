@@ -6,6 +6,7 @@ import NotFound from '@/pages/not-found';
 import CustomerAuthPage from '@/pages/customer-auth';
 import MenuPage from '@/pages/menu';
 import DealsPage from '@/pages/deals';
+import AccountPage from '@/pages/account';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
@@ -192,7 +193,7 @@ function PublicSite() {
           <a href="/menu" onClick={() => setMenuOpen(false)}>Our menu</a>
           <a href="/deals" onClick={() => setMenuOpen(false)}>Deals</a>
           <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>
-          <a href={customerSignedIn ? "/" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
+          <a href={customerSignedIn ? "/account" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
           <button className="header-order" onClick={() => handleOrder()} data-testid="button-order-header">
             Order now <ArrowUpRight size={16} aria-hidden="true" />
           </button>
@@ -373,7 +374,7 @@ function PublicSite() {
         <a className="footer-brand" href="#top" data-testid="link-footer-home">GRILL CRAFT <span>(PTY) LTD.</span></a>
         <p>Flame-grilled chicken, made for sharing.</p>
         <div className="footer-contact">
-          <a href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER || '27718718052').replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">WhatsApp Fred · +27 71 871 8052</a>
+          <a href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER || '27715477174').replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">WhatsApp Fred · +27 71 871 8052</a>
           <span>Pickup: 12 Burgers Road, Austerville, Durban, 4052</span>
           <span>Delivery: orders over R200 in Wentworth, Bluff and Merebank. Other areas quoted by distance.</span>
         </div>
@@ -607,6 +608,7 @@ function App() {
       <Route path="/" component={PublicSite} />
       <Route path="/admin" component={AdminPage} />
       <Route path="/track" component={TrackPage} />
+      <Route path="/account" component={AccountPage} />
       <Route path="/menu" component={MenuPage} />
       <Route path="/deals" component={DealsPage} />
       <Route path="/login" component={CustomerAuthPage} />
