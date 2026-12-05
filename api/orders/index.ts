@@ -1,6 +1,6 @@
 import { randomUUID, createHmac } from "node:crypto";
-import { adminAuthConfigured, authenticateAdmin } from "../lib/_auth";
-import { database, toOrder, type OrderRow } from "../lib/_database";
+import { adminAuthConfigured, authenticateAdmin } from "../lib/_auth.js";
+import { database, toOrder, type OrderRow } from "../lib/_database.js";
 import {
   fail,
   methodNotAllowed,
@@ -9,8 +9,8 @@ import {
   publicError,
   requestBody,
   requiredText,
-} from "../lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+} from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 function authenticatedCustomer(req: ApiRequest) {
   const raw = req.cookies?.gc_customer_session || (typeof req.headers.cookie === "string" ? req.headers.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("gc_customer_session="))?.slice("gc_customer_session=".length) : undefined);
