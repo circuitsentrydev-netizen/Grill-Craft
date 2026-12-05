@@ -52,7 +52,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!id || !phone) return fail(res, 400, "Enter your order reference and phone number.");
     try {
       const sql = database();
-      const rows = (await sql`SELECT id, customer_id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
+      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
       const order = rows[0];
@@ -92,7 +92,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const dealId = optionalText(body?.dealId, 100);
   const menuItemKey = optionalText(body?.menuItemKey, 64);
   const sauceOption = body?.sauceOption === "smothered" ? "smothered" : "none";
-  const itemType = body?.itemType === "whole_chicken" ? "whole_chicken" : "saturday_spread";
   const paymentMethod = typeof body?.paymentMethod === "string" ? body.paymentMethod : "in_person";
   const allowedPayments = new Set(["in_person", "delivery", "pickup", "bank_transfer"]);
   if (paymentMethod === "yoco") return fail(res, 409, "Yoco online payments are coming soon. Please choose another payment method.");
@@ -124,7 +123,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     await sql`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check`;
     const id = randomUUID();
     if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
-    if (!dealId && !menuItemKey && itemType === "saturday_spread") {
+    if (!dealId && !menuItemKey) {
       await sql`CREATE TABLE IF NOT EXISTS site_settings (
         setting_key TEXT PRIMARY KEY,
         setting_value JSONB NOT NULL,
