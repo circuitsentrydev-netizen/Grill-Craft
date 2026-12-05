@@ -237,13 +237,6 @@ function PublicSite() {
         }),
       });
       setSubmittedOrder(result.order);
-      if (paymentMethod === 'yoco') {
-        try {
-          await startYocoPayment(result.order.id);
-        } catch (paymentError) {
-          setOrderError(paymentError instanceof Error ? paymentError.message : 'Your order was saved, but Yoco checkout is not available yet. Please use WhatsApp, cash or EFT.');
-        }
-      }
     } catch (error) {
       setOrderError(error instanceof Error ? error.message : 'Your order could not be placed. Please try again.');
     } finally {
