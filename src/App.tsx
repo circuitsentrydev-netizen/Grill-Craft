@@ -4,6 +4,8 @@ import { Route, Switch } from 'wouter';
 import AdminPage from '@/pages/admin';
 import NotFound from '@/pages/not-found';
 import CustomerAuthPage from '@/pages/customer-auth';
+import MenuPage from '@/pages/menu';
+import DealsPage from '@/pages/deals';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
@@ -187,7 +189,8 @@ function PublicSite() {
           </span>
         </a>
         <nav className={`header-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
-          <a href="#spread" onClick={() => setMenuOpen(false)}>The Saturday Spread</a>
+          <a href="/menu" onClick={() => setMenuOpen(false)}>Our menu</a>
+          <a href="/deals" onClick={() => setMenuOpen(false)}>Deals</a>
           <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>
           <a href={customerSignedIn ? "/" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
           <button className="header-order" onClick={() => handleOrder()} data-testid="button-order-header">
@@ -375,6 +378,8 @@ function PublicSite() {
           <span>Delivery: orders over R200 in Wentworth, Bluff and Merebank. Other areas quoted by distance.</span>
         </div>
         <div className="footer-utility">
+          <a className="footer-admin" href="/menu">Our menu</a>
+          <a className="footer-admin" href="/deals">Deals</a>
           <a className="footer-admin" href="/track">Track order</a>
           <a className="footer-admin" href="/login">Customer login</a>
           <a className="footer-admin" href="/admin" data-testid="link-admin">Admin</a>
@@ -602,6 +607,8 @@ function App() {
       <Route path="/" component={PublicSite} />
       <Route path="/admin" component={AdminPage} />
       <Route path="/track" component={TrackPage} />
+      <Route path="/menu" component={MenuPage} />
+      <Route path="/deals" component={DealsPage} />
       <Route path="/login" component={CustomerAuthPage} />
       <Route path="/register" component={CustomerAuthPage} />
       <Route component={NotFound} />
