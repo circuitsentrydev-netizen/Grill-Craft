@@ -69,7 +69,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       const rows = (await sql`
-        SELECT id, customer_name, phone, item_name, unit_price_rand, deal_id,
+        SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
           flavour, quantity, total_rand, notes, status, created_at
         FROM orders
         ORDER BY created_at DESC
@@ -141,7 +141,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const rows = dealId
       ? ((await sql`
           INSERT INTO orders (
-            id, customer_name, phone, item_name, unit_price_rand, deal_id,
+            id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
             flavour, quantity, total_rand, notes, status, sauce_option,
             payment_status, payment_provider, payment_reference
           )
@@ -160,7 +160,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       : menuItemKey
         ? ((await sql`
             INSERT INTO orders (
-              id, customer_name, phone, item_name, unit_price_rand, deal_id,
+              id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
               flavour, quantity, total_rand, notes, status, sauce_option,
               payment_status, payment_provider, payment_reference
             )
@@ -176,7 +176,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       : itemType === "whole_chicken"
         ? ((await sql`
             INSERT INTO orders (
-              id, customer_name, phone, item_name, unit_price_rand, deal_id,
+              id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
               flavour, quantity, total_rand, notes, status, sauce_option,
               payment_status, payment_provider, payment_reference
             )
@@ -190,7 +190,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           `) as OrderRow[])
         : ((await sql`
             INSERT INTO orders (
-              id, customer_name, phone, item_name, unit_price_rand, deal_id,
+              id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
               flavour, quantity, total_rand, notes, status, sauce_option,
               payment_status, payment_provider, payment_reference
             )
