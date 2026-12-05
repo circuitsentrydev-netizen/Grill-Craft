@@ -641,7 +641,7 @@ function AdminPage() {
                 <span>When a customer places an order, it’ll show up here.</span>
               </div>
             ) : (
-              {orderView === "cards" ? (
+              orderView === "cards" ? (
                 <div className="gc-order-list gc-order-grid" aria-live="polite">
                   {orders.map(renderOrderCard)}
                 </div>
@@ -655,7 +655,7 @@ function AdminPage() {
                     </section>;
                   })}
                 </div>
-              )}>
+              )
             )}
           </section>
 
