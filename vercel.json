@@ -3,11 +3,33 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/admin", "destination": "/" },
-    { "source": "/admin/", "destination": "/" },
-    { "source": "/track", "destination": "/" },
-    { "source": "/track/", "destination": "/" },
-    { "source": "/api/availability", "destination": "/api/deals?resource=availability" },
-    { "source": "/api/orders/track", "destination": "/api/orders?resource=track" }
+    {
+      "source": "/api/availability",
+      "destination": "/api/deals?resource=availability"
+    },
+    {
+      "source": "/api/orders/track",
+      "destination": "/api/orders?resource=track"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/track",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
