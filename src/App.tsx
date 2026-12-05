@@ -67,25 +67,33 @@ function PublicSite() {
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [customerSignedIn, setCustomerSignedIn] = useState(false);
   useEffect(() => {
-    apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false));
     const params = new URLSearchParams(window.location.search);
-    if (params.get('checkout') === '1') {
-      const item = params.get('item');
-      if (item === 'whole_chicken') setOrderOffer({ id: null, title: 'Whole Chicken', priceRand: 170 });
-      else if (item && item !== 'saturday_spread') {
-        const selected = menuItems.find((entry) => entry.key === item);
-        if (selected) setOrderOffer({ id: null, title: selected.title, priceRand: selected.price, menuItemKey: selected.key });
-      } else if (item === 'saturday_spread') setOrderOffer({ id: null, title: 'Saturday Spread', priceRand: 220 });
-      const dealId = params.get('deal');
-      if (dealId) {
-        apiRequest<{ deals: Deal[] }>('/api/deals').then((result) => {
+    const checkSession = async () => {
+      try {
+        const session = await apiRequest<{ customer: { name: string; phone: string } }>('/api/customer-auth?action=me');
+        setCustomerSignedIn(true);
+        setOrderForm((current) => ({ ...current, customerName: session.customer.name || current.customerName, phone: session.customer.phone || current.phone }));
+        if (params.get('checkout') !== '1') return;
+        const item = params.get('item');
+        if (item === 'whole_chicken') setOrderOffer({ id: null, title: 'Whole Chicken', priceRand: 170 });
+        else if (item && item !== 'saturday_spread') {
+          const selected = menuItems.find((entry) => entry.key === item);
+          if (selected) setOrderOffer({ id: null, title: selected.title, priceRand: selected.price, menuItemKey: selected.key });
+        } else if (item === 'saturday_spread') setOrderOffer({ id: null, title: 'Saturday Spread', priceRand: 220 });
+        const dealId = params.get('deal');
+        if (dealId) {
+          const result = await apiRequest<{ deals: Deal[] }>('/api/deals');
           const selected = result.deals.find((entry) => entry.id === dealId);
           if (selected) setOrderOffer({ id: selected.id, title: selected.title, priceRand: selected.priceRand });
-        }).catch(() => undefined);
+        }
+        setOrderInfoOpen(true);
+        window.history.replaceState({}, '', '/');
+      } catch {
+        setCustomerSignedIn(false);
+        if (params.get('checkout') === '1') window.location.assign('/login?next=order' + (params.get('item') ? '&item=' + encodeURIComponent(params.get('item')!) : '') + (params.get('deal') ? '&deal=' + encodeURIComponent(params.get('deal')!) : ''));
       }
-      setOrderInfoOpen(true);
-      window.history.replaceState({}, '', '/');
-    }
+    };
+    void checkSession();
   }, []);
   useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
