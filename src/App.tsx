@@ -382,7 +382,7 @@ function PublicSite() {
         <a className="footer-brand" href="#top" data-testid="link-footer-home">GRILL CRAFT <span>(PTY) LTD.</span></a>
         <p>Flame-grilled chicken, made for sharing.</p>
         <div className="footer-contact">
-          <a href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER || '27715477174').replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer">WhatsApp Fred · +27 71 871 8052</a>
+          <a href={`https://wa.me/${'27715477174'}`} target="_blank" rel="noreferrer">WhatsApp Fred · +27 71 871 8052</a>
           <span>Pickup: 12 Burgers Road, Austerville, Durban, 4052</span>
           <span>Delivery: orders over R200 in Wentworth, Bluff and Merebank. Other areas quoted by distance.</span>
         </div>
