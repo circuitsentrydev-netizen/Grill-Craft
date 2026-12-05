@@ -1468,3 +1468,5 @@ body { background: #171310; color: #f5eee3; }
 .gc-kanban-empty { padding:20px 8px; color:#968779; font-size:11px; text-align:center; }
 @media(max-width:1050px){.gc-order-list.gc-order-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:650px){.gc-order-list.gc-order-grid{grid-template-columns:1fr;padding:12px}.gc-order-view-switch button{padding:8px}.gc-kanban-board{grid-template-columns:repeat(6,240px);padding:12px}}
+
+@media(max-width:600px){.gc-public-page .header-nav{display:flex!important;gap:10px}.gc-public-page .header-nav a{display:inline!important;font-size:9px;white-space:nowrap}.gc-public-page .header-nav a:nth-child(3){display:inline!important}}
