@@ -1,6 +1,6 @@
-import { adminAuthConfigured, authenticateAdmin } from "../lib/_auth";
-import { fail, methodNotAllowed, ok } from "../lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+import { adminAuthConfigured, authenticateAdmin } from "../lib/_auth.js";
+import { fail, methodNotAllowed, ok } from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 export default function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
