@@ -67,11 +67,20 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const name = requiredText(body?.name, 100);
     const email = requiredText(body?.email, 254)?.toLowerCase();
     const phone = requiredText(body?.phone, 32);
-    if (!name || !email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !phone || !/^\\+?[0-9()\\s.-]{7,32}$/.test(phone))
+    const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+    const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
+    if (newPassword && (newPassword.length < 8 || newPassword.length > 200 || !currentPassword)) return fail(res, 400, "Enter your current password and a new password of at least 8 characters.");
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !phone || !/^\\+?[0-9()\\s.-]{7,32}$/.test(phone))
       return fail(res, 400, "Enter a valid name, email address and mobile number.");
     try {
       const sql = database();
       await ensureCustomerAccounts(sql);
+      if (newPassword) {
+        const current = await sql`SELECT password_salt, password_hash FROM customer_accounts WHERE id = ${id} LIMIT 1` as { password_salt: string; password_hash: string }[];
+        if (!current[0] || !safeEqual(hash(currentPassword, current[0].password_salt), current[0].password_hash)) return fail(res, 401, "Your current password is incorrect.");
+        const salt = randomBytes(16).toString("hex");
+        await sql`UPDATE customer_accounts SET password_salt = ${salt}, password_hash = ${hash(newPassword, salt)} WHERE id = ${id}`;
+      }
       const rows = await sql`UPDATE customer_accounts SET full_name = ${name}, email = ${email}, phone = ${phone} WHERE id = ${id} RETURNING id, full_name, email, phone`;
       if (!rows[0]) return fail(res, 404, "Account not found.");
       return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email, phone: rows[0].phone } });
