@@ -213,7 +213,7 @@ function PublicSite() {
           <p className="eyebrow"><span className="eyebrow-line" /> Flame-grilled, the Grill Craft way</p>
           <h1 id="hero-title">Welcome to<br />Grill <em>Craft.</em></h1>
           <p className="hero-intro">Wood-fire smoked BBQ, flame-grilled favourites and fresh sides — made to bring everyone to the table.</p>
-          <a href="#spread" className="discover-link" data-testid="link-discover-spread">
+          <a href="/menu" className="discover-link" data-testid="link-discover-spread">
             Explore the menu <ArrowDown size={15} aria-hidden="true" />
           </a>
           <div className="hero-stamp" aria-hidden="true">
