@@ -16,6 +16,8 @@ export default function AccountPage() {
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
   const [form,setForm]=useState({name:"",email:"",phone:""});
+  const [currentPassword,setCurrentPassword]=useState("");
+  const [newPassword,setNewPassword]=useState("");
   const load = useCallback(async () => {
     const me = await apiRequest<{customer:Customer}>("/api/customer-auth?action=me");
     setCustomer(me.customer);
@@ -26,7 +28,7 @@ export default function AccountPage() {
   useEffect(()=>{let active=true;load().catch(e=>{if(active)setError(e instanceof Error?e.message:"Please sign in to view your account.");}).finally(()=>{if(active)setLoading(false)});const timer=window.setInterval(()=>{load().catch(()=>{});},12000);return()=>{active=false;window.clearInterval(timer)}},[load]);
   const save = async (event:FormEvent<HTMLFormElement>) => {
     event.preventDefault();setSaving(true);setError("");setNotice("");
-    try { const result=await apiRequest<{customer:Customer}>("/api/customer-auth?action=profile",{method:"PATCH",body:JSON.stringify(form)});setCustomer(result.customer);setForm({name:result.customer.name,email:result.customer.email,phone:result.customer.phone||""});setNotice("Your account details have been updated.");}
+    try { const result=await apiRequest<{customer:Customer}>("/api/customer-auth?action=profile",{method:"PATCH",body:JSON.stringify({...form,currentPassword,newPassword})});setCustomer(result.customer);setForm({name:result.customer.name,email:result.customer.email,phone:result.customer.phone||""});setCurrentPassword("");setNewPassword("");setNotice("Your account details have been updated.");}
     catch(e){setError(e instanceof Error?e.message:"Your details could not be saved.");}finally{setSaving(false)}
   };
   const logout=async()=>{await apiRequest("/api/customer-auth?action=logout",{method:"POST",body:JSON.stringify({})});window.location.assign("/login")};
@@ -41,6 +43,8 @@ export default function AccountPage() {
           <label>Full name<input required maxLength={100} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
           <label>Email address<input required type="email" maxLength={254} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
           <label>Mobile number<input required type="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="e.g. 071 234 5678"/></label>
+          <label>Current password <span className="dialog-footnote">(only needed to change password)</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
+          <label>New password <span className="dialog-footnote">(leave blank to keep current password)</span><input type="password" minLength={8} maxLength={200} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}/></label>
           {notice&&<p className="dialog-footnote">{notice}</p>}{error&&<p className="form-error" role="alert">{error}</p>}
           <button className="dialog-done" disabled={saving}>{saving?"Saving…":"Save profile"} <ArrowUpRight size={16}/></button>
         </form>
