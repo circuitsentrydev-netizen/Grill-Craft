@@ -63,7 +63,27 @@ function PublicSite() {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [customerSignedIn, setCustomerSignedIn] = useState(false);
-  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
+  useEffect(() => {
+    apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false));
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('checkout') === '1') {
+      const item = params.get('item');
+      if (item === 'whole_chicken') setOrderOffer({ id: null, title: 'Whole Chicken', priceRand: 170 });
+      else if (item && item !== 'saturday_spread') {
+        const selected = menuItems.find((entry) => entry.key === item);
+        if (selected) setOrderOffer({ id: null, title: selected.title, priceRand: selected.price, menuItemKey: selected.key });
+      } else if (item === 'saturday_spread') setOrderOffer({ id: null, title: 'Saturday Spread', priceRand: 220 });
+      const dealId = params.get('deal');
+      if (dealId) {
+        apiRequest<{ deals: Deal[] }>('/api/deals').then((result) => {
+          const selected = result.deals.find((entry) => entry.id === dealId);
+          if (selected) setOrderOffer({ id: selected.id, title: selected.title, priceRand: selected.priceRand });
+        }).catch(() => undefined);
+      }
+      setOrderInfoOpen(true);
+      window.history.replaceState({}, '', '/');
+    }
+  }, []);
   useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
@@ -188,10 +208,10 @@ function PublicSite() {
       <section className="hero" id="top" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-line" /> Flame-grilled, the Grill Craft way</p>
-          <h1 id="hero-title">Make room<br />for <em>Saturday.</em></h1>
-          <p className="hero-intro">A proper flame-grilled chicken spread, made for passing around the table.</p>
+          <h1 id="hero-title">Welcome to<br />Grill <em>Craft.</em></h1>
+          <p className="hero-intro">Wood-fire smoked BBQ, flame-grilled favourites and fresh sides — made to bring everyone to the table.</p>
           <a href="#spread" className="discover-link" data-testid="link-discover-spread">
-            Meet the Saturday Spread <ArrowDown size={15} aria-hidden="true" />
+            Explore the menu <ArrowDown size={15} aria-hidden="true" />
           </a>
           <div className="hero-stamp" aria-hidden="true">
             <span>FIRE</span><Flame /><span>FLAVOUR</span>
