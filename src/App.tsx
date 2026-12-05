@@ -126,7 +126,7 @@ function PublicSite() {
   };
 
   const handleMenuItem = (item: typeof menuItems[number]) => {
-    if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
+    if (!customerSignedIn) { window.location.assign('/login?next=order&item=' + encodeURIComponent(item.key)); return; }
     setMenuOpen(false);
     setSubmittedOrder(null);
     setOrderError('');
@@ -135,7 +135,7 @@ function PublicSite() {
   };
 
   const handleOrder = (deal?: Deal) => {
-    if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
+    if (!customerSignedIn) { window.location.assign(deal ? '/login?next=order&deal=' + encodeURIComponent(deal.id) : '/login?next=order&item=saturday_spread'); return; }
     setMenuOpen(false);
     setSubmittedOrder(null);
     setOrderError('');
