@@ -147,6 +147,8 @@ function AdminPage() {
   const [loginPending, setLoginPending] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [spreadAvailable, setSpreadAvailable] = useState(true);
+  const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [dealsLoading, setDealsLoading] = useState(false);
   const [ordersError, setOrdersError] = useState('');
@@ -205,11 +207,33 @@ function AdminPage() {
     }
   }, [handleUnauthorized]);
 
+  const loadAvailability = useCallback(async () => {
+    try {
+      const result = await apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability');
+      setSpreadAvailable(result.saturdaySpreadAvailable);
+    } catch (error) {
+      if (!handleUnauthorized(error)) setNotice(error instanceof Error ? error.message : 'Availability could not be loaded.');
+    }
+  }, [handleUnauthorized]);
+
   const refreshLists = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadOrders(), loadDeals()]);
+    await Promise.all([loadOrders(), loadDeals(), loadAvailability()]);
     setRefreshing(false);
-  }, [loadDeals, loadOrders]);
+  }, [loadAvailability, loadDeals, loadOrders]);
+
+  const updateAvailability = async (available: boolean) => {
+    setAvailabilitySaving(true);
+    setNotice('');
+    setNoticeError(false);
+    try {
+      const result = await apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability', { method: 'PATCH', body: JSON.stringify({ saturdaySpreadAvailable: available }) });
+      setSpreadAvailable(result.saturdaySpreadAvailable);
+      setNotice(available ? 'Saturday Spread is now available to order today.' : 'Saturday Spread ordering has been paused on the front page.');
+    } catch (error) {
+      if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Availability could not be updated.'); setNoticeError(true); }
+    } finally { setAvailabilitySaving(false); }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -676,6 +700,17 @@ function AdminPage() {
             </section>
 
 
+            <section className="gc-panel gc-deal-form-panel" aria-labelledby="gc-availability-title">
+              <div className="gc-panel-heading gc-deal-heading">
+                <div><p className="gc-section-index">03 / MENU CONTROL</p><h2 id="gc-availability-title">Saturday Spread</h2><p>Control whether customers can order this special today.</p></div>
+                <span className="gc-deal-icon"><Flame size={19} aria-hidden="true" /></span>
+              </div>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 0"}}>
+                <div><strong>{spreadAvailable ? "Available to order" : "Currently unavailable"}</strong><small style={{display:"block",opacity:.7,marginTop:5}}>{spreadAvailable ? "The order button is live on the customer website." : "Customers cannot submit a Saturday Spread order."}</small></div>
+                <button className={`gc-toggle-button${spreadAvailable ? " is-on" : ""}`} type="button" role="switch" aria-checked={spreadAvailable} aria-label="Toggle Saturday Spread availability" disabled={availabilitySaving} onClick={() => void updateAvailability(!spreadAvailable)}><span /></button>
+              </div>
+            </section>
+
             <section className="gc-panel gc-deal-form-panel" aria-labelledby="gc-create-deal-title">
               <div className="gc-panel-heading gc-deal-heading">
                 <div>
@@ -712,9 +747,11 @@ function AdminPage() {
                   <summary data-testid="button-deal-details">Add timing and image <span>Optional</span></summary>
                   <div className="gc-more-fields-body">
                     <div className="gc-field">
-                      <label htmlFor="deal-image-url">Image URL</label>
-                      <input id="deal-image-url" type="url" value={dealForm.imageUrl} onChange={(event) => setDealForm({ ...dealForm, imageUrl: event.target.value })} placeholder="https://" aria-invalid={!!dealErrors.imageUrl} aria-describedby={dealErrors.imageUrl ? 'deal-image-error' : undefined} data-testid="input-deal-image" />
+                      <label htmlFor="deal-image-url">Special image URL <span>HTTPS</span></label>
+                      <input id="deal-image-url" type="url" value={dealForm.imageUrl} onChange={(event) => setDealForm({ ...dealForm, imageUrl: event.target.value })} placeholder="Paste a public HTTPS image link" aria-invalid={!!dealErrors.imageUrl} aria-describedby={dealErrors.imageUrl ? 'deal-image-error' : undefined} data-testid="input-deal-image" />
                       {dealErrors.imageUrl && <small className="gc-field-error" id="deal-image-error">{dealErrors.imageUrl}</small>}
+                      {dealForm.imageUrl && !dealErrors.imageUrl && <img src={dealForm.imageUrl} alt="Special preview" style={{width:"100%",maxHeight:180,objectFit:"cover",marginTop:10,borderRadius:4}} />}
+                      <small>Paste a public image link. Published specials with an image appear on the customer homepage.</small>
                     </div>
                     <div className="gc-field-row">
                       <div className="gc-field">
@@ -763,7 +800,7 @@ function AdminPage() {
                 <div className="gc-deal-list">
                   {deals.map((deal) => (
                     <article className={`gc-deal-row${deal.active ? ' is-published' : ''}`} key={deal.id} data-testid={`card-deal-${deal.id}`}>
-                      <div className="gc-deal-mark" aria-hidden="true"><Tag size={15} /></div>
+                      {deal.imageUrl ? <img src={deal.imageUrl} alt="" style={{width:46,height:46,objectFit:"cover",borderRadius:4}} /> : <div className="gc-deal-mark" aria-hidden="true"><Tag size={15} /></div>}
                       <div className="gc-deal-copy">
                         <strong data-testid={`text-deal-title-${deal.id}`}>{deal.title}</strong>
                         <span>{formatRand(deal.priceRand)}{deal.originalPriceRand ? <del>{formatRand(deal.originalPriceRand)}</del> : ''}</span>
