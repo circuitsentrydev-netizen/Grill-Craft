@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { database } from "../lib/_database";
-import type { ApiResponse } from "../lib/_http";
+import { database } from "../lib/_database.js";
+import type { ApiResponse } from "../lib/_http.js";
 
 export const config = { api: { bodyParser: false } };
 
