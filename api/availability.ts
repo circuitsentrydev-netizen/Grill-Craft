@@ -1,7 +1,7 @@
 import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "./lib/_auth";
 import { database } from "./lib/_database";
 import { fail, methodNotAllowed, ok, publicError, requestBody } from "./lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+import type { ApiRequest, ApiResponse } from "./lib/_http";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method === "GET") {
@@ -20,7 +20,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     const sql = database();
     await sql`INSERT INTO site_settings (setting_key, setting_value, updated_at)
-      VALUES ('saturday_spread_available', ${body.saturdaySpreadAvailable}::jsonb, NOW())
+      VALUES ('saturday_spread_available', to_jsonb(${body.saturdaySpreadAvailable}::boolean), NOW())
       ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`;
     return ok(res, { saturdaySpreadAvailable: body.saturdaySpreadAvailable });
   } catch (error) { return publicError(res, error); }
