@@ -1,3 +1,4 @@
+import "./admin.css";
 import { useCallback, useEffect, useState, useRef, type FormEvent } from "react";
 import { ArrowUpRight, Flame, LogOut, RefreshCw, UserRound } from "lucide-react";
 import { apiRequest } from "@/lib/api";
