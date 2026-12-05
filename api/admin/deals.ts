@@ -1,12 +1,12 @@
-import { adminAuthConfigured, authenticateAdmin } from "../lib/_auth";
-import { database, toDeal, type DealRow } from "../lib/_database";
+import { adminAuthConfigured, authenticateAdmin } from "../lib/_auth.js";
+import { database, toDeal, type DealRow } from "../lib/_database.js";
 import {
   fail,
   methodNotAllowed,
   ok,
   publicError,
-} from "../lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+} from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
