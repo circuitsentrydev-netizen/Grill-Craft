@@ -146,6 +146,7 @@ function AdminPage() {
   const [loginError, setLoginError] = useState('');
   const [loginPending, setLoginPending] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
   const [deals, setDeals] = useState<Deal[]>([]);
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
@@ -453,6 +454,31 @@ function AdminPage() {
     }
   };
 
+
+  const renderOrderCard = (order: Order) => (
+    <article className={`gc-order-row status-${order.status}`} key={order.id} data-testid={`card-order-${order.id}`}>
+      <div className="gc-order-main">
+        <div className="gc-order-person">
+          <span className="gc-order-initial" aria-hidden="true">{order.customerName.trim().charAt(0).toUpperCase() || 'G'}</span>
+          <div><strong data-testid={`text-order-customer-${order.id}`}>{order.customerName}</strong><small>{order.phone}</small></div>
+        </div>
+        <div className="gc-order-details">
+          <span>{order.quantity} × {order.itemName} · {order.flavour}</span>
+          {order.notes && <small className="gc-order-note">“{order.notes}”</small>}
+        </div>
+        <div className="gc-order-total"><strong>{formatRand(order.totalRand)}</strong><small>{formatWhen(order.createdAt)}</small></div>
+      </div>
+      <div className="gc-order-actions">
+        <span className={`gc-status-pill status-${order.status}`} data-testid={`status-order-${order.id}`}>{statusLabels[order.status]}</span>
+        <label className="gc-sr-only" htmlFor={`status-${order.id}`}>Change status for {order.customerName}</label>
+        <select id={`status-${order.id}`} value={order.status} disabled={savingOrder === order.id} onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)} data-testid={`select-order-status-${order.id}`}>
+          {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        {savingOrder === order.id && <span className="gc-saving-label" role="status">Saving</span>}
+      </div>
+    </article>
+  );
+
   if (sessionLoading) {
     return (
       <main className="gc-admin gc-admin-auth" aria-busy="true">
@@ -582,9 +608,15 @@ function AdminPage() {
                 <h2 id="gc-orders-title">The order rail<span className="gc-title-count">{orders.length}</span></h2>
                 <p>Every order, from first hello to ready to collect.</p>
               </div>
-              <button className="gc-icon-refresh" aria-label="Refresh orders" onClick={() => void loadOrders()} disabled={ordersLoading} data-testid="button-refresh-orders">
-                <RefreshCw size={16} className={ordersLoading ? 'gc-spinning' : ''} aria-hidden="true" />
-              </button>
+              <div className="gc-panel-tools">
+                <div className="gc-order-view-switch" role="group" aria-label="Order layout">
+                  <button type="button" aria-pressed={orderView === "cards"} onClick={() => setOrderView("cards")}>Cards</button>
+                  <button type="button" aria-pressed={orderView === "kanban"} onClick={() => setOrderView("kanban")}>Kanban</button>
+                </div>
+                <button className="gc-icon-refresh" aria-label="Refresh orders" onClick={() => void loadOrders()} disabled={ordersLoading} data-testid="button-refresh-orders">
+                  <RefreshCw size={16} className={ordersLoading ? 'gc-spinning' : ''} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             {ordersError ? (
@@ -605,40 +637,21 @@ function AdminPage() {
                 <span>When a customer places an order, it’ll show up here.</span>
               </div>
             ) : (
-              <div className="gc-order-list" aria-live="polite">
-                {orders.map((order) => (
-                  <article className={`gc-order-row status-${order.status}`} key={order.id} data-testid={`card-order-${order.id}`}>
-                    <div className="gc-order-main">
-                      <div className="gc-order-person">
-                        <span className="gc-order-initial" aria-hidden="true">{order.customerName.trim().charAt(0).toUpperCase() || 'G'}</span>
-                        <div><strong data-testid={`text-order-customer-${order.id}`}>{order.customerName}</strong><small>{order.phone}</small></div>
-                      </div>
-                      <div className="gc-order-details">
-                         <span>{order.quantity} × {order.itemName} · {order.flavour}</span>
-                        {order.notes && <small className="gc-order-note">“{order.notes}”</small>}
-                      </div>
-                      <div className="gc-order-total">
-                        <strong>{formatRand(order.totalRand)}</strong>
-                        <small>{formatWhen(order.createdAt)}</small>
-                      </div>
-                    </div>
-                    <div className="gc-order-actions">
-                      <span className={`gc-status-pill status-${order.status}`} data-testid={`status-order-${order.id}`}>{statusLabels[order.status]}</span>
-                      <label className="gc-sr-only" htmlFor={`status-${order.id}`}>Change status for {order.customerName}</label>
-                      <select
-                        id={`status-${order.id}`}
-                        value={order.status}
-                        disabled={savingOrder === order.id}
-                        onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)}
-                        data-testid={`select-order-status-${order.id}`}
-                      >
-                        {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                      </select>
-                      {savingOrder === order.id && <span className="gc-saving-label" role="status">Saving</span>}
-                    </div>
-                  </article>
-                ))}
-              </div>
+              {orderView === "cards" ? (
+                <div className="gc-order-list gc-order-grid" aria-live="polite">
+                  {orders.map(renderOrderCard)}
+                </div>
+              ) : (
+                <div className="gc-kanban-board" aria-live="polite">
+                  {(["new", "confirmed", "preparing", "ready", "completed", "cancelled"] as OrderStatus[]).map((status) => {
+                    const columnOrders = orders.filter((order) => order.status === status);
+                    return <section className="gc-kanban-column" key={status} aria-label={statusLabels[status] + " orders"}>
+                      <div className="gc-kanban-heading">{statusLabels[status]} <span>{columnOrders.length.toString().padStart(2, "0")}</span></div>
+                      {columnOrders.length ? columnOrders.map(renderOrderCard) : <p className="gc-kanban-empty">No orders here</p>}
+                    </section>;
+                  })}
+                </div>
+              )}>
             )}
           </section>
 
