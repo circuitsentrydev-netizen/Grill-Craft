@@ -12,11 +12,11 @@ import {
 } from "../lib/_http.js";
 import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
-function authenticatedCustomer(req: ApiRequest) {
+function customerSessionId(req: ApiRequest): string | null {
   const raw = req.cookies?.gc_customer_session || (typeof req.headers.cookie === "string" ? req.headers.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("gc_customer_session="))?.slice("gc_customer_session=".length) : undefined);
   const secret = process.env.SESSION_SECRET;
-  if (!raw || !secret || secret.length < 32) return false;
-  try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return false; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return false; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now(); } catch { return false; }
+  if (!raw || !secret || secret.length < 32) return null;
+  try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return false; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return false; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now() ? session.id : null; } catch { return null; }
 }
 
 const menuItems: Record<string, { title: string; price: number }> = {
@@ -36,13 +36,23 @@ const flavours = new Set([
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const resource = typeof req.query?.resource === "string" ? req.query.resource : "";
+  if (req.method === "GET" && resource === "mine") {
+    const customerId = customerSessionId(req);
+    if (!customerId) return fail(res, 401, "Please sign in to view your orders.");
+    try {
+      const sql = database();
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
+      const rows = await sql`SELECT id, customer_name AS "customerName", phone, item_name AS "itemName", flavour, quantity, total_rand AS "totalRand", status, payment_status AS "paymentStatus", created_at AS "createdAt" FROM orders WHERE customer_id = ${customerId} ORDER BY created_at DESC LIMIT 100`;
+      return ok(res, { orders: rows });
+    } catch (error) { return publicError(res, error); }
+  }
   if (req.method === "GET" && resource === "track") {
     const id = requiredText(req.query?.id, 100);
     const phone = requiredText(req.query?.phone, 32);
     if (!id || !phone) return fail(res, 400, "Enter your order reference and phone number.");
     try {
       const sql = database();
-      const rows = (await sql`SELECT id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
+      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
       const order = rows[0];
@@ -72,7 +82,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   if (req.method !== "POST") return methodNotAllowed(res, ["GET", "POST"]);
-  if (!authenticatedCustomer(req)) return fail(res, 401, "Create an account or sign in before placing an order.");
+  const customerId = customerSessionId(req);
+  if (!customerId) return fail(res, 401, "Create an account or sign in before placing an order.");
   const body = requestBody(req.body);
   const customerName = requiredText(body?.customerName, 100);
   const phone = requiredText(body?.phone, 32);
@@ -109,6 +120,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     const sql = database();
+    await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
+    await sql`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check`;
+    await sql`ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status IN ('pending', 'paid', 'failed', 'refunded', 'cash_on_collection', 'awaiting_transfer', 'pay_on_in_person', 'pay_on_delivery', 'pay_on_pickup'))`;
     const id = randomUUID();
     if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
     if (!dealId && itemType === "saturday_spread") {
@@ -132,7 +146,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             flavour, quantity, total_rand, notes, status, sauce_option,
             payment_status, payment_provider, payment_reference
           )
-          SELECT ${id}, ${customerName}, ${phone}, deals.title,
+          SELECT ${id}, ${customerId}, ${customerName}, ${phone}, deals.title,
             deals.price_rand, deals.id, ${flavour}, ${quantity},
             deals.price_rand * ${quantity}, ${notes}, 'new', ${sauceOption},
             ${paymentStatus}, ${paymentProvider}, ${paymentReference}
@@ -152,7 +166,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
               payment_status, payment_provider, payment_reference
             )
             VALUES (
-              ${id}, ${customerName}, ${phone}, ${menuItems[menuItemKey].title},
+              ${id}, ${customerId}, ${customerName}, ${phone}, ${menuItems[menuItemKey].title},
               ${menuItems[menuItemKey].price}, NULL, ${flavour}, ${quantity},
               ${quantity * menuItems[menuItemKey].price}, ${notes}, 'new', ${sauceOption},
               ${paymentStatus}, ${paymentProvider}, ${paymentReference}
