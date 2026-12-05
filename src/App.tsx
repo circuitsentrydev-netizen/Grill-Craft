@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Flame, LoaderCircle, Menu, MessageCircle, X } from 'lucide-react';
 import { Route, Switch } from 'wouter';
 import AdminPage from '@/pages/admin';
-import NotFound from '@/pages/not-found';\nimport CustomerAuthPage from '@/pages/customer-auth';
+import NotFound from '@/pages/not-found';
+import CustomerAuthPage from '@/pages/customer-auth';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
@@ -50,7 +51,9 @@ function PublicSite() {
     sauceOption: 'none',
   });
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [spreadAvailable, setSpreadAvailable] = useState(true);\n  const [customerSignedIn, setCustomerSignedIn] = useState(false);\n  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
+  const [spreadAvailable, setSpreadAvailable] = useState(true);
+  const [customerSignedIn, setCustomerSignedIn] = useState(false);
+  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
   useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
@@ -107,7 +110,8 @@ mport { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Flame, LoaderCircle, Menu, MessageCircle, X } from 'lucide-react';
 import { Route, Switch } from 'wouter';
 import AdminPage from '@/pages/admin';
-import NotFound from '@/pages/not-found';\nimport CustomerAuthPage from '@/pages/customer-auth';
+import NotFound from '@/pages/not-found';
+import CustomerAuthPage from '@/pages/customer-auth';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
@@ -155,7 +159,9 @@ function PublicSite() {
     sauceOption: 'none',
   });
   const [deals, setDeals] = useState<Deal[]>([]);
-  const [spreadAvailable, setSpreadAvailable] = useState(true);\n  const [customerSignedIn, setCustomerSignedIn] = useState(false);\n  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
+  const [spreadAvailable, setSpreadAvailable] = useState(true);
+  const [customerSignedIn, setCustomerSignedIn] = useState(false);
+  useEffect(() => { apiRequest('/api/customer-auth?action=me').then(() => setCustomerSignedIn(true)).catch(() => setCustomerSignedIn(false)); if (new URLSearchParams(window.location.search).get('checkout') === '1') { setOrderInfoOpen(true); window.history.replaceState({}, '', '/'); } }, []);
   useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
@@ -263,7 +269,8 @@ function PublicSite() {
         </a>
         <nav className={`header-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
           <a href="#spread" onClick={() => setMenuOpen(false)}>The Saturday Spread</a>
-          <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>\n          <a href={customerSignedIn ? "/" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
+          <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>
+          <a href={customerSignedIn ? "/" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
           <button className="header-order" onClick={() => handleOrder()} data-testid="button-order-header">
             Order now <ArrowUpRight size={16} aria-hidden="true" />
           </button>
@@ -437,7 +444,8 @@ function PublicSite() {
           <span>Delivery: orders over R200 in Wentworth, Bluff and Merebank. Other areas quoted by distance.</span>
         </div>
         <div className="footer-utility">
-          <a className="footer-admin" href="/track">Track order</a>\n          <a className="footer-admin" href="/login">Customer login</a>
+          <a className="footer-admin" href="/track">Track order</a>
+          <a className="footer-admin" href="/login">Customer login</a>
           <a className="footer-admin" href="/admin" data-testid="link-admin">Admin</a>
           <span className="footer-mark" aria-hidden="true">GC—02</span>
         </div>
@@ -662,7 +670,9 @@ function App() {
     <Switch>
       <Route path="/" component={PublicSite} />
       <Route path="/admin" component={AdminPage} />
-      <Route path="/track" component={TrackPage} />\n      <Route path="/login" component={CustomerAuthPage} />\n      <Route path="/register" component={CustomerAuthPage} />
+      <Route path="/track" component={TrackPage} />
+      <Route path="/login" component={CustomerAuthPage} />
+      <Route path="/register" component={CustomerAuthPage} />
       <Route component={NotFound} />
     </Switch>
   );
