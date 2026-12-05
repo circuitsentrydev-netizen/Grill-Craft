@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHmac } from "node:crypto";
 import { database } from "./lib/_database";
 import { fail, methodNotAllowed, ok, publicError, requestBody, requiredText } from "./lib/_http";
+import { requireSameOrigin } from "./lib/_auth";
 import type { ApiRequest, ApiResponse } from "./lib/_http";
 
 const COOKIE = "gc_customer_session";
@@ -45,6 +46,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     } catch (error) { return publicError(res, error); }
   }
   if (req.method !== "POST") return methodNotAllowed(res, ["GET", "POST"]);
+  if (!requireSameOrigin(req, res)) return;
   const body = requestBody(req.body);
   if (action === "logout") { clearCookie(res); return ok(res, { success: true }); }
   const email = requiredText(body?.email, 254)?.toLowerCase();
