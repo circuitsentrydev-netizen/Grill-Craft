@@ -33,7 +33,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (req.method === "GET") {
       try {
         const sql = database();
-        const rows = await sql`SELECT setting_value FROM site_settings WHERE setting_key = 'saturday_spread_available' LIMIT 1`;
+        const rows = (await sql`SELECT setting_value FROM site_settings WHERE setting_key = 'saturday_spread_available' LIMIT 1`) as { setting_value: boolean }[];
         return ok(res, { saturdaySpreadAvailable: rows[0]?.setting_value !== false });
       } catch (error) { return publicError(res, error); }
     }
