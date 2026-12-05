@@ -7,7 +7,9 @@ import { ArrowDownUp,
   Plus,
   RefreshCw,
   Tag,
-  X,, Bell } from 'lucide-react';
+  X,
+  Bell,
+} from 'lucide-react';
 import './admin.css';
 
 type OrderStatus = 'new' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'cancelled';
