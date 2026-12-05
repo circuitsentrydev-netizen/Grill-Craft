@@ -167,7 +167,6 @@ function PublicSite() {
           dealId: orderOffer.id,
           sauceOption: orderForm.sauceOption,
           paymentMethod,
-          itemType: orderOffer.title === 'Whole Chicken' ? 'whole_chicken' : 'saturday_spread',
           menuItemKey: orderOffer.menuItemKey || null,
         }),
       });
@@ -353,9 +352,6 @@ function PublicSite() {
           <p>Saturday Spread · R220</p>
           <button className="text-order" onClick={() => handleOrder()} disabled={!spreadAvailable} data-testid="button-order-footer">
             {spreadAvailable ? "Order today" : "Currently unavailable"} <ArrowUpRight size={17} aria-hidden="true" />
-          </button>
-          <button className="text-order" onClick={handleWholeChicken} data-testid="button-order-whole-chicken">
-            Whole chicken · R170 <ArrowUpRight size={17} aria-hidden="true" />
           </button>
         </div>
       </section>
