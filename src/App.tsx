@@ -51,7 +51,7 @@ function PublicSite() {
   });
   const [deals, setDeals] = useState<Deal[]>([]);
   const [spreadAvailable, setSpreadAvailable] = useState(true);
-  useEffect(() => { let active = true; apiRequest('/api/availability').then((result: { saturdaySpreadAvailable: boolean }) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability').then((result) => { if (active) setSpreadAvailable(result.saturdaySpreadAvailable); }).catch(() => { if (active) setSpreadAvailable(true); }); return () => { active = false; }; }, []);
   const [dealsError, setDealsError] = useState('');
   const [dealsLoading, setDealsLoading] = useState(true);
 
