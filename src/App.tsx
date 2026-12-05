@@ -117,7 +117,7 @@ function PublicSite() {
   }, []);
 
   const handleWholeChicken = () => {
-    if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
+    if (!customerSignedIn) { window.location.assign('/login?next=order&item=whole_chicken'); return; }
     setMenuOpen(false);
     setSubmittedOrder(null);
     setOrderError('');
