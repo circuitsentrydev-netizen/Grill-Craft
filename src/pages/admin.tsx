@@ -101,7 +101,7 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw new ApiError(
-      'Admin tools run on the live Vercel site, not inside this Replit preview. Open https://grillscraftwenties.vercel.app/admin to manage orders.',
+      'Admin tools are available on the Grill Craft Vercel website. Open https://grillscraftwenties.vercel.app/admin to manage orders.',
       response.status || 503,
     );
   }
