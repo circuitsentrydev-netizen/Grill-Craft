@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "../lib/_auth";
-import { database, toOrder, type OrderRow } from "../lib/_database";
-import { fail, methodNotAllowed, ok, optionalText, publicError, requestBody, requiredText } from "../lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "../lib/_auth.js";
+import { database, toOrder, type OrderRow } from "../lib/_database.js";
+import { fail, methodNotAllowed, ok, optionalText, publicError, requestBody, requiredText } from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 const flavours = new Set(["Mozambican Peri-Peri", "Moroccan"]);
 const paymentMethods = new Set(["cash", "eft", "whatsapp"]);
