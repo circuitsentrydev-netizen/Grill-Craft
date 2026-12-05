@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHmac } from "node:crypto";
-import { database } from "./lib/_database";
-import { fail, methodNotAllowed, ok, publicError, requestBody, requiredText } from "./lib/_http";
-import { requireSameOrigin } from "./lib/_auth";
-import type { ApiRequest, ApiResponse } from "./lib/_http";
+import { database } from "./lib/_database.js";
+import { fail, methodNotAllowed, ok, publicError, requestBody, requiredText } from "./lib/_http.js";
+import { requireSameOrigin } from "./lib/_auth.js";
+import type { ApiRequest, ApiResponse } from "./lib/_http.js";
 
 const COOKIE = "gc_customer_session";
 function secret() {
