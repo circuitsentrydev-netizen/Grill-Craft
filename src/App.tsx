@@ -7,6 +7,15 @@ import CustomerAuthPage from '@/pages/customer-auth';
 import { apiRequest } from '@/lib/api';
 
 const flavours = ['Mozambican Peri-Peri', 'Moroccan'];
+const menuItems = [
+  { key: 'quarter_chicken_chips', title: 'Quarter chicken & chips', price: 50, description: 'A quarter flame-grilled chicken served with golden chips.' },
+  { key: 'half_chicken_chips', title: 'Half chicken & chips', price: 90, description: 'Half a flame-grilled chicken with a generous portion of chips.' },
+  { key: 'full_chicken_chips', title: 'Full chicken & chips', price: 150, description: 'A whole flame-grilled chicken served with chips.' },
+  { key: 'smoked_sausage_chips', title: 'Juicy smoked sausage & chips', price: 35, description: 'Smoky, juicy sausages served with golden chips.' },
+  { key: 'quarter_chicken_sausage_chips', title: 'Combo: quarter chicken, sausage & chips', price: 65, description: 'A quarter chicken, smoked sausage and chips.' },
+  { key: 'half_chicken_two_sausages_chips', title: 'Half chicken, 2 sausages & chips', price: 120, description: 'Half a flame-grilled chicken, two sausages and chips.' },
+  { key: 'full_chicken_four_sausages_chips', title: 'Full chicken, 4 sausages & chips', price: 210, description: 'A full chicken, four smoked sausages and chips.' },
+];
 
 type Deal = {
   id: string;
@@ -28,6 +37,7 @@ type OrderOffer = {
   id: string | null;
   title: string;
   priceRand: number;
+  menuItemKey?: string;
 };
 
 function PublicSite() {
@@ -95,6 +105,15 @@ function PublicSite() {
     setOrderInfoOpen(true);
   };
 
+  const handleMenuItem = (item: typeof menuItems[number]) => {
+    if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
+    setMenuOpen(false);
+    setSubmittedOrder(null);
+    setOrderError('');
+    setOrderOffer({ id: null, title: item.title, priceRand: item.price, menuItemKey: item.key });
+    setOrderInfoOpen(true);
+  };
+
   const handleOrder = (deal?: Deal) => {
     if (!customerSignedIn) { window.location.assign('/login?next=order'); return; }
     setMenuOpen(false);
@@ -126,6 +145,7 @@ function PublicSite() {
           sauceOption: orderForm.sauceOption,
           paymentMethod,
           itemType: orderOffer.title === 'Whole Chicken' ? 'whole_chicken' : 'saturday_spread',
+          menuItemKey: orderOffer.menuItemKey || null,
         }),
       });
       setSubmittedOrder(result.order);
@@ -250,6 +270,18 @@ function PublicSite() {
               <button className="deal-order" onClick={handleWholeChicken} data-testid="card-order-whole-chicken">Select this meal <ArrowUpRight size={16} aria-hidden="true" /></button>
             </div>
           </article>
+          {menuItems.map((item) => (
+            <article className="deal-card menu-product-card" key={item.key}>
+              <div className="deal-image deal-image-placeholder menu-product-art chicken-art" aria-hidden="true"><Flame /></div>
+              <div className="deal-copy">
+                <p className="deal-label">FROM THE GRILL</p>
+                <h3>{item.title}</h3>
+                <p className="deal-description">{item.description}</p>
+                <p className="deal-price"><strong>R{item.price}</strong></p>
+                <button className="deal-order" onClick={() => handleMenuItem(item)}>Select this meal <ArrowUpRight size={16} aria-hidden="true" /></button>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
 
