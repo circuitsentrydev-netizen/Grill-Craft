@@ -846,3 +846,19 @@
 .gc-notification-dot { width:9px; height:9px; flex:0 0 9px; margin-top:7px; border-radius:50%; background:#d64b25; }
 .gc-notification-item p,.gc-notification-item small { display:block; margin:5px 0 0; opacity:.68; }
 @media(max-width:700px){.gc-menu-admin-list{grid-template-columns:1fr;padding:12px}.gc-menu-admin-list .gc-deal-form{padding:14px}}
+
+/* Admin order notification controls */
+.gc-admin-notification-button { position:relative; display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 12px; border:1px solid rgba(236,229,215,.2); color:#eee3d2; background:rgba(255,255,255,.045); cursor:pointer; font:500 9px 'DM Mono',monospace; letter-spacing:.06em; text-transform:uppercase; }
+.gc-admin-notification-button:hover { border-color:var(--gc-gold); }
+.gc-admin-notification-button b { display:grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:20px; color:#fff; background:var(--gc-ember); font-size:10px; }
+.gc-admin-notifications { width:min(680px,calc(100% - 32px)); margin:18px auto 0; padding:20px; border:1px solid var(--gc-line); background:#f8f2e7; box-shadow:0 14px 35px rgba(37,29,25,.1); }
+.gc-admin-notifications-head,.gc-admin-notifications-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.gc-admin-notifications-head h2 { margin:5px 0 0; font:600 30px/.95 'Barlow Condensed',sans-serif; text-transform:uppercase; }
+.gc-admin-notifications-list { display:grid; gap:0; margin-top:14px; }
+.gc-admin-notification-item { display:flex; gap:12px; padding:13px 0; border-top:1px solid var(--gc-line); }
+.gc-admin-notification-item>span { display:grid; place-items:center; width:32px; height:32px; flex:0 0 32px; border-radius:50%; color:var(--gc-muted); background:#e9dfcf; }
+.gc-admin-notification-item>span.is-new { color:#fff; background:var(--gc-ember); }
+.gc-admin-notification-item strong { font-size:12px; }
+.gc-admin-notification-item p { margin:4px 0; font-size:12px; }
+.gc-admin-notification-item small,.gc-admin-notification-empty { color:var(--gc-muted); font-size:10px; line-height:1.6; }
+@media(max-width:640px){.gc-admin-notification-button span{display:none}.gc-admin-notifications{padding:14px}.gc-admin-notifications-head{align-items:flex-start}.gc-admin-notifications-actions{align-items:flex-end;flex-direction:column}}
