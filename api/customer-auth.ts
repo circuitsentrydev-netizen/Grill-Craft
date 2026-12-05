@@ -39,7 +39,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!id) return fail(res, 401, "Please sign in.");
     try {
       const sql = database();
-      const rows = await sql`SELECT id, full_name, email FROM customer_accounts WHERE id = ${id} LIMIT 1`;
+      const rows = (await sql`SELECT id, full_name, email FROM customer_accounts WHERE id = ${id} LIMIT 1`) as { id: string; full_name: string; email: string }[];
       if (!rows[0]) return fail(res, 401, "Please sign in.");
       return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email } });
     } catch (error) { return publicError(res, error); }
@@ -58,12 +58,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (!name) return fail(res, 400, "Enter your full name.");
       const salt = randomBytes(16).toString("hex");
       const id = randomUUID();
-      const rows = await sql`INSERT INTO customer_accounts (id, full_name, email, password_salt, password_hash) VALUES (${id}, ${name}, ${email}, ${salt}, ${hash(password, salt)}) RETURNING id, full_name, email`;
+      const rows = (await sql`INSERT INTO customer_accounts (id, full_name, email, password_salt, password_hash) VALUES (${id}, ${name}, ${email}, ${salt}, ${hash(password, salt)}) RETURNING id, full_name, email`) as { id: string; full_name: string; email: string }[];
       setCookie(res, id);
       return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email } }, 201);
     }
     if (action === "login") {
-      const rows = await sql`SELECT id, full_name, email, password_salt, password_hash FROM customer_accounts WHERE email = ${email} LIMIT 1`;
+      const rows = (await sql`SELECT id, full_name, email, password_salt, password_hash FROM customer_accounts WHERE email = ${email} LIMIT 1`) as { id: string; full_name: string; email: string; password_salt: string; password_hash: string }[];
       if (!rows[0] || !safeEqual(hash(password, rows[0].password_salt), rows[0].password_hash))
         return fail(res, 401, "Email or password is incorrect.");
       setCookie(res, rows[0].id);
