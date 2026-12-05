@@ -12,7 +12,14 @@ import {
 } from "../lib/_http";
 import type { ApiRequest, ApiResponse } from "../lib/_http";
 
-function authenticatedCustomer(req: ApiRequest) {\n  const raw = req.cookies?.gc_customer_session || (typeof req.headers.cookie === "string" ? req.headers.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("gc_customer_session="))?.slice("gc_customer_session=".length) : undefined);\n  const secret = process.env.SESSION_SECRET;\n  if (!raw || !secret || secret.length < 32) return false;\n  try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return false; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return false; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now(); } catch { return false; }\n}\n\nconst flavours = new Set([
+function authenticatedCustomer(req: ApiRequest) {
+  const raw = req.cookies?.gc_customer_session || (typeof req.headers.cookie === "string" ? req.headers.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("gc_customer_session="))?.slice("gc_customer_session=".length) : undefined);
+  const secret = process.env.SESSION_SECRET;
+  if (!raw || !secret || secret.length < 32) return false;
+  try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return false; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return false; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now(); } catch { return false; }
+}
+
+const flavours = new Set([
   "Mozambican Peri-Peri",
   "Moroccan",
 ]);
