@@ -19,6 +19,16 @@ function authenticatedCustomer(req: ApiRequest) {
   try { const [payload, signature] = decodeURIComponent(raw).split("."); if (!payload || !signature) return false; const expected = createHmac("sha256", secret).update(payload).digest("base64url"); if (signature.length !== expected.length || signature !== expected) return false; const session = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id: string; exp: number }; return typeof session.id === "string" && session.exp > Date.now(); } catch { return false; }
 }
 
+const menuItems: Record<string, { title: string; price: number }> = {
+  quarter_chicken_chips: { title: "Quarter chicken & chips", price: 50 },
+  half_chicken_chips: { title: "Half chicken & chips", price: 90 },
+  full_chicken_chips: { title: "Full chicken & chips", price: 150 },
+  smoked_sausage_chips: { title: "Juicy smoked sausage & chips", price: 35 },
+  quarter_chicken_sausage_chips: { title: "Combo: quarter chicken, sausage & chips", price: 65 },
+  half_chicken_two_sausages_chips: { title: "Half chicken, 2 sausages & chips", price: 120 },
+  full_chicken_four_sausages_chips: { title: "Full chicken, 4 sausages & chips", price: 210 },
+};
+
 const flavours = new Set([
   "Mozambican Peri-Peri",
   "Moroccan",
@@ -69,6 +79,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const flavour = requiredText(body?.flavour, 40);
   const notes = optionalText(body?.notes, 1000);
   const dealId = optionalText(body?.dealId, 100);
+  const menuItemKey = optionalText(body?.menuItemKey, 64);
   const sauceOption = body?.sauceOption === "smothered" ? "smothered" : "none";
   const itemType = body?.itemType === "whole_chicken" ? "whole_chicken" : "saturday_spread";
   const paymentMethod = typeof body?.paymentMethod === "string" ? body.paymentMethod : "in_person";
@@ -90,7 +101,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     quantity < 1 ||
     quantity > 20 ||
     notes === undefined ||
-    dealId === undefined
+    dealId === undefined ||
+    menuItemKey === undefined
   ) {
     return fail(res, 400, "Check the order details and try again.");
   }
@@ -98,6 +110,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     const sql = database();
     const id = randomUUID();
+    if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
     if (!dealId && itemType === "saturday_spread") {
       const availability = (await sql`SELECT setting_value FROM site_settings WHERE setting_key = 'saturday_spread_available' LIMIT 1`) as { setting_value: boolean }[];
       if (availability[0]?.setting_value === false) {
@@ -123,6 +136,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           RETURNING id, customer_name, phone, item_name, unit_price_rand,
             deal_id, flavour, quantity, total_rand, notes, status, created_at
         `) as OrderRow[])
+      : menuItemKey
+        ? ((await sql`
+            INSERT INTO orders (
+              id, customer_name, phone, item_name, unit_price_rand, deal_id,
+              flavour, quantity, total_rand, notes, status, sauce_option,
+              payment_status, payment_provider, payment_reference
+            )
+            VALUES (
+              ${id}, ${customerName}, ${phone}, ${menuItems[menuItemKey].title},
+              ${menuItems[menuItemKey].price}, NULL, ${flavour}, ${quantity},
+              ${quantity * menuItems[menuItemKey].price}, ${notes}, 'new', ${sauceOption},
+              ${paymentStatus}, ${paymentProvider}, ${paymentReference}
+            )
+            RETURNING id, customer_name, phone, item_name, unit_price_rand,
+              deal_id, flavour, quantity, total_rand, notes, status, created_at
+          `) as OrderRow[])
       : itemType === "whole_chicken"
         ? ((await sql`
             INSERT INTO orders (
