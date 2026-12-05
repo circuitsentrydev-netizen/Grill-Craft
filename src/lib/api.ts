@@ -23,7 +23,7 @@ export async function apiRequest<T>(
 
   if (!response.headers.get("content-type")?.includes("application/json")) {
     throw new ApiError(
-      "This Replit preview does not run the order API. Open the live Grill Craft site at https://grillscraftwenties.vercel.app to place an order.",
+      "The Grill Craft server returned an unexpected response. Please refresh and try again. If this continues, contact support.",
       response.status || 503,
     );
   }
