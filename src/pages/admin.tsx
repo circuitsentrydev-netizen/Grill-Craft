@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import {
-  ArrowDownUp,
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowDownUp,
   Check,
   CircleAlert,
   Flame,
@@ -8,8 +7,7 @@ import {
   Plus,
   RefreshCw,
   Tag,
-  X,
-} from 'lucide-react';
+  X,, Bell } from 'lucide-react';
 import './admin.css';
 
 type OrderStatus = 'new' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'cancelled';
@@ -41,6 +39,7 @@ type Deal = {
 };
 
 type Admin = { email: string };
+type AdminNotification = { id: string; orderId: string; type: string; message: string; createdAt: string; customerName: string; itemName: string; quantity: number; totalRand: number; status: string };
 type MenuItem = { key: string; title: string; price: number; description: string; active: boolean };
 type ManualOrderForm = { customerName: string; phone: string; itemName: string; unitPriceRand: string; quantity: string; flavour: string; paymentMethod: 'cash' | 'eft' | 'whatsapp'; notes: string };
 type ApiMessage = { error?: string; message?: string };
@@ -147,6 +146,10 @@ function AdminPage() {
   const [loginError, setLoginError] = useState('');
   const [loginPending, setLoginPending] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [adminNotifications, setAdminNotifications] = useState<AdminNotification[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState(typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported');
+  const knownAdminNotificationIds = useRef<Set<string> | null>(null);
   const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
   const [deals, setDeals] = useState<Deal[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -197,6 +200,41 @@ function AdminPage() {
     }
   }, [handleUnauthorized]);
 
+  const loadAdminNotifications = useCallback(async () => {
+    try {
+      const result = await apiRequest<{ notifications: AdminNotification[] }>('/api/admin/notifications');
+      if (knownAdminNotificationIds.current) {
+        const fresh = result.notifications.filter((item) => !knownAdminNotificationIds.current!.has(item.id));
+        if (fresh.length > 0) {
+          const newest = fresh[0];
+          setNotice(newest.type === 'created'
+            ? `New order from ${newest.customerName}: ${newest.itemName} × ${newest.quantity}.`
+            : `Order update: ${newest.customerName} — ${newest.message}`);
+          setNoticeError(false);
+          if ('Notification' in window && Notification.permission === 'granted') {
+            fresh.slice(0, 5).forEach((item) => new Notification(item.type === 'created' ? 'New Grill Craft order' : 'Grill Craft order update', {
+              body: `${item.customerName} · ${item.itemName} × ${item.quantity} · R${Number(item.totalRand).toFixed(2)} — ${item.message}`,
+              tag: `admin-${item.id}`,
+            }));
+          }
+        }
+      }
+      knownAdminNotificationIds.current = new Set(result.notifications.map((item) => item.id));
+      setAdminNotifications(result.notifications);
+    } catch (error) {
+      if (!handleUnauthorized(error)) {
+        setNotice(error instanceof Error ? error.message : 'Admin notifications could not be loaded.');
+        setNoticeError(true);
+      }
+    }
+  }, [handleUnauthorized]);
+
+  const enableAdminNotifications = async () => {
+    if (!('Notification' in window)) { setNotificationPermission('unsupported'); return; }
+    const permission = await Notification.requestPermission();
+    setNotificationPermission(permission);
+  };
+
   const loadDeals = useCallback(async () => {
     setDealsLoading(true);
     setDealsError('');
@@ -245,9 +283,9 @@ function AdminPage() {
 
   const refreshLists = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadOrders(), loadDeals(), loadAvailability(), loadMenu()]);
+    await Promise.all([loadOrders(), loadDeals(), loadAvailability(), loadMenu(), loadAdminNotifications()]);
     setRefreshing(false);
-  }, [loadAvailability, loadDeals, loadMenu, loadOrders]);
+  }, [loadAdminNotifications, loadAvailability, loadDeals, loadMenu, loadOrders]);
 
   const updateAvailability = async (available: boolean) => {
     setAvailabilitySaving(true);
@@ -285,10 +323,10 @@ function AdminPage() {
     if (!admin) return;
     void refreshLists();
     const timer = window.setInterval(() => {
-      void Promise.all([loadOrders(), loadDeals(), loadMenu()]);
+      void Promise.all([loadOrders(), loadDeals(), loadMenu(), loadAdminNotifications()]);
     }, 12000);
     return () => window.clearInterval(timer);
-  }, [admin, loadDeals, loadMenu, loadOrders, refreshLists]);
+  }, [admin, loadAdminNotifications, loadDeals, loadMenu, loadOrders, refreshLists]);
 
   const activeOrders = useMemo(
     () => orders.filter((order) => !['completed', 'cancelled'].includes(order.status)),
@@ -581,6 +619,9 @@ function AdminPage() {
           <span><strong>GRILL CRAFT</strong><small>OWNER’S COUNTER</small></span>
         </div>
         <div className="gc-topbar-right">
+          <button className="gc-admin-notification-button" type="button" onClick={() => setNotificationsOpen((open) => !open)} aria-expanded={notificationsOpen} aria-label={`Notifications, ${adminNotifications.length} recent updates`}>
+            <Bell size={17} aria-hidden="true" /><span>Notifications</span>{adminNotifications.filter((item) => item.type === 'created').length > 0 && <b>{adminNotifications.filter((item) => item.type === 'created').length}</b>}
+          </button>
           <span className="gc-live-indicator"><i /> Counter open</span>
           <span className="gc-account-email">{admin.email}</span>
           <button className="gc-signout" onClick={handleLogout} disabled={logoutPending} data-testid="button-logout">
@@ -589,6 +630,18 @@ function AdminPage() {
         </div>
       </header>
 
+      {notificationsOpen && (
+        <section className="gc-admin-notifications" aria-label="Recent order notifications">
+          <div className="gc-admin-notifications-head">
+            <div><p className="gc-section-index">LIVE ORDER ACTIVITY</p><h2>Notifications</h2></div>
+            <div className="gc-admin-notifications-actions">
+              <button type="button" className="gc-text-button" onClick={() => void enableAdminNotifications()} disabled={notificationPermission === 'granted' || notificationPermission === 'unsupported'}>{notificationPermission === 'granted' ? 'Desktop alerts enabled' : notificationPermission === 'denied' ? 'Alerts blocked in browser' : 'Enable desktop alerts'}</button>
+              <button type="button" className="gc-icon-refresh" aria-label="Close notifications" onClick={() => setNotificationsOpen(false)}><X size={16}/></button>
+            </div>
+          </div>
+          {adminNotifications.length === 0 ? <p className="gc-admin-notification-empty">No order activity yet. New customer orders and status changes will appear here.</p> : <div className="gc-admin-notification-list">{adminNotifications.slice(0,12).map((item) => <article className="gc-admin-notification-item" key={item.id}><span className={item.type === 'created' ? 'is-new' : ''}><Bell size={15}/></span><div><strong>{item.type === 'created' ? 'New customer order' : 'Order status update'}</strong><p>{item.customerName} · {item.itemName} × {item.quantity} · R{Number(item.totalRand).toFixed(2)}</p><small>{item.message} · {new Date(item.createdAt).toLocaleString('en-ZA')}</small></div></article>)}</div>}
+        </section>
+      )}
       <div className="gc-dashboard">
         <section className="gc-page-heading">
           <div>
