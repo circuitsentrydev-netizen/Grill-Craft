@@ -112,6 +112,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const id = randomUUID();
     if (menuItemKey && !menuItems[menuItemKey]) return fail(res, 400, "Choose a valid menu item.");
     if (!dealId && itemType === "saturday_spread") {
+      await sql`CREATE TABLE IF NOT EXISTS site_settings (
+        setting_key TEXT PRIMARY KEY,
+        setting_value JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`;
+      await sql`INSERT INTO site_settings (setting_key, setting_value)
+        VALUES ('saturday_spread_available', 'true'::jsonb)
+        ON CONFLICT (setting_key) DO NOTHING`;
       const availability = (await sql`SELECT setting_value FROM site_settings WHERE setting_key = 'saturday_spread_available' LIMIT 1`) as { setting_value: boolean }[];
       if (availability[0]?.setting_value === false) {
         return fail(res, 409, "The Saturday Spread is currently unavailable. Please check back or contact Grill Craft on WhatsApp.");
