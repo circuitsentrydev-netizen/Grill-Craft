@@ -529,7 +529,7 @@ function PublicSite() {
 
 function TrackPage() {
   const [orderId, setOrderId] = useState(new URLSearchParams(window.location.search).get('order') || '');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(new URLSearchParams(window.location.search).get('phone') || '');
   const [order, setOrder] = useState<{ id: string; itemName: string; flavour: string; quantity: number; totalRand: number; status: string; paymentStatus: string; sauceOption: string; createdAt: string } | null>(null);
   const [events, setEvents] = useState<{ event_type: string; message: string; created_at: string }[]>([]);
   const [error, setError] = useState('');
@@ -562,6 +562,9 @@ function TrackPage() {
     }
   };
 
+  useEffect(() => {
+    if (orderId && phone) void loadOrder();
+  }, []);
   useEffect(() => {
     if (!order || !phone) return;
     const timer = window.setInterval(() => void loadOrder(true), 12000);
