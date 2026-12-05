@@ -1421,3 +1421,50 @@ body { background: #171310; color: #f5eee3; }
   .deal-copy { padding: 14px 11px; }
   .deal-copy h3 { font-size: 21px; }
 }
+
+
+/* Premium Smokehouse public pages */
+.gc-public-page { min-height:100vh; }
+.gc-public-page .site-header { position:sticky; top:0; background:rgba(37,29,25,.94); backdrop-filter:blur(16px); }
+.gc-public-page .header-nav a { text-decoration:none; color:var(--paper-dim); font:500 11px 'DM Mono',monospace; letter-spacing:.06em; }
+.gc-public-page .header-nav a:hover { color:var(--gold); }
+.gc-page-intro { width:min(1180px,calc(100% - 48px)); margin:0 auto; padding:clamp(62px,9vw,118px) 0 45px; }
+.gc-page-intro h1 { margin:12px 0 18px; font:700 clamp(54px,8vw,104px)/.92 'Barlow Condensed',sans-serif; letter-spacing:-.025em; text-transform:uppercase; }
+.gc-page-intro h1 em { color:var(--gold); font-style:normal; }
+.gc-page-intro>p:last-child { max-width:620px; color:var(--paper-dim); font-size:16px; line-height:1.8; }
+.gc-public-grid { width:min(1180px,calc(100% - 48px)); margin:0 auto 100px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.gc-public-food-card { min-width:0; overflow:hidden; border:1px solid rgba(236,229,215,.14); background:linear-gradient(145deg,#30231d,#211915); border-radius:14px; box-shadow:0 16px 36px rgba(0,0,0,.16); }
+.gc-public-food-art { min-height:180px; display:flex; align-items:center; justify-content:center; gap:10px; flex-direction:column; color:var(--gold); background:radial-gradient(ellipse at 50% 55%,rgba(214,64,24,.26),transparent 65%),linear-gradient(135deg,#40271d,#201714); }
+.gc-public-food-art span { font:500 10px 'DM Mono',monospace; letter-spacing:.2em; color:var(--paper-dim); }
+.gc-public-food-art img { width:100%; height:210px; object-fit:cover; }
+.gc-public-food-copy { padding:22px; }
+.gc-public-food-copy h2 { margin:7px 0; font:700 28px/1.05 'Barlow Condensed',sans-serif; text-transform:uppercase; }
+.gc-public-food-copy>p:not(.eyebrow) { min-height:48px; color:var(--paper-dim); line-height:1.65; font-size:13px; }
+.gc-public-food-copy>div { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:20px; }
+.gc-public-food-copy>div strong { margin-right:auto; color:var(--gold); font:700 29px 'Barlow Condensed',sans-serif; }
+.gc-public-food-copy>div del { color:#a99b8c; font-size:13px; }
+.gc-public-food-copy button { display:inline-flex; align-items:center; gap:9px; border:0; border-radius:999px; padding:12px 16px; background:var(--ember); color:#fff4e7; cursor:pointer; font:600 11px 'DM Mono',monospace; text-transform:uppercase; }
+.gc-public-message { width:min(1180px,calc(100% - 48px)); margin:0 auto 100px; padding:32px; border:1px solid var(--hairline); color:var(--paper-dim); border-radius:14px; }
+.gc-public-page .footer-utility { display:flex; gap:18px; flex-wrap:wrap; }
+.gc-public-page .footer-utility a { color:var(--paper-dim); text-decoration:none; font:11px 'DM Mono',monospace; }
+@media(max-width:900px){.gc-public-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.gc-public-grid{grid-template-columns:1fr;width:calc(100% - 30px);gap:13px}.gc-page-intro{width:calc(100% - 30px);padding:55px 0 30px}.gc-public-food-art{min-height:145px}.gc-public-food-copy{padding:18px}.gc-public-page .site-header{padding:0 15px;height:72px}.gc-public-page .header-nav{gap:12px}.gc-public-page .header-nav a{font-size:9px}.gc-public-page .header-nav a:nth-child(3){display:none}}
+/* Admin: card board + Kanban view */
+.gc-order-view-switch { display:flex; gap:5px; padding:4px; border:1px solid rgba(236,229,215,.12); border-radius:999px; background:#211915; }
+.gc-order-view-switch button { display:flex; align-items:center; gap:6px; border:0; border-radius:999px; padding:9px 12px; background:transparent; color:#b9aa99; cursor:pointer; font:10px 'DM Mono',monospace; }
+.gc-order-view-switch button[aria-pressed="true"] { background:var(--gc-ember); color:#fff; }
+.gc-order-list.gc-order-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px; padding:18px; }
+.gc-order-grid .gc-order-row { display:flex; flex-direction:column; align-items:stretch; gap:15px; padding:16px; border:1px solid rgba(236,229,215,.12); border-radius:13px; background:linear-gradient(145deg,#30241e,#241a16); }
+.gc-order-grid .gc-order-main { display:grid; gap:14px; }
+.gc-order-grid .gc-order-actions { flex-wrap:wrap; justify-content:space-between; }
+.gc-order-grid .gc-order-actions select { min-width:125px; }
+.gc-kanban-board { display:grid; grid-template-columns:repeat(6,minmax(230px,1fr)); gap:12px; padding:18px; overflow-x:auto; align-items:start; }
+.gc-kanban-column { min-height:210px; padding:10px; border:1px solid rgba(236,229,215,.12); border-radius:12px; background:#211915; }
+.gc-kanban-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; color:var(--gc-paper); font:600 12px 'DM Mono',monospace; }
+.gc-kanban-heading span { color:var(--gc-gold); }
+.gc-kanban-column .gc-order-row { display:flex; flex-direction:column; gap:12px; padding:13px; margin-bottom:9px; border:1px solid rgba(236,229,215,.1); border-radius:10px; background:#30241e; }
+.gc-kanban-column .gc-order-main { display:grid; gap:10px; }
+.gc-kanban-column .gc-order-actions { display:grid; gap:8px; }
+.gc-kanban-empty { padding:20px 8px; color:#968779; font-size:11px; text-align:center; }
+@media(max-width:1050px){.gc-order-list.gc-order-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.gc-order-list.gc-order-grid{grid-template-columns:1fr;padding:12px}.gc-order-view-switch button{padding:8px}.gc-kanban-board{grid-template-columns:repeat(6,240px);padding:12px}}
