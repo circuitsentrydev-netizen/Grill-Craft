@@ -440,8 +440,7 @@ function PublicSite() {
                       data-testid="input-order-notes"
                     />
                   </label>
-                  {paymentMethod === 'eft' && <p className="dialog-footnote">We’ll share the business’s verified bank details directly. Your order is only marked paid after the payment reflects.</p>}
-                  {paymentMethod === 'yoco' && <p className="dialog-footnote">Yoco online checkout will work once the merchant’s live API access is approved and configured.</p>}
+                  {paymentMethod === 'bank_transfer' && <p className="dialog-footnote">Request verified bank details from Grill Craft on WhatsApp. Your order is marked paid only after the transfer reflects.</p>}
                   {orderError && <p className="form-error" role="alert">{orderError}</p>}
                   <button className="dialog-done order-submit" type="submit" disabled={orderSubmitting} data-testid="button-submit-order">
                     {orderSubmitting ? <LoaderCircle size={17} className="spin" /> : <MessageCircle size={17} />}
