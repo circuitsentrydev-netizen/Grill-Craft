@@ -835,3 +835,14 @@
 
 .gc-panel-tools { display:flex; align-items:center; gap:10px; }
 @media(max-width:650px){.gc-panel-tools{align-items:flex-end;flex-direction:column}.gc-panel-heading{gap:12px}.gc-panel-heading h2{font-size:25px}}
+
+/* Customer menu editor and notification feed */
+.gc-menu-admin-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:16px; }
+.gc-menu-admin-list .gc-deal-form { border:1px solid rgba(90,65,43,.14); border-radius:14px; background:#fffdf8; }
+.gc-menu-admin-list .gc-publish-check { align-self:center; }
+.gc-deal-row > .gc-button-secondary { padding:8px 13px; border:1px solid rgba(90,65,43,.25); border-radius:999px; background:#fff; color:#3b2b20; font-weight:700; cursor:pointer; }
+.gc-notification-list { display:grid; gap:10px; }
+.gc-notification-item { display:flex; gap:12px; align-items:flex-start; padding:15px 17px; border:1px solid rgba(90,65,43,.14); border-radius:13px; background:#fffdf8; }
+.gc-notification-dot { width:9px; height:9px; flex:0 0 9px; margin-top:7px; border-radius:50%; background:#d64b25; }
+.gc-notification-item p,.gc-notification-item small { display:block; margin:5px 0 0; opacity:.68; }
+@media(max-width:700px){.gc-menu-admin-list{grid-template-columns:1fr;padding:12px}.gc-menu-admin-list .gc-deal-form{padding:14px}}
