@@ -6,6 +6,6 @@
     { "source": "/admin", "destination": "/" },
     { "source": "/admin/", "destination": "/" },
     { "source": "/track", "destination": "/" },
-    { "source": "/track/", "destination": "/" }
+    { "source": "/track/", "destination": "/" },\n    { "source": "/api/availability", "destination": "/api/deals?resource=availability" },\n    { "source": "/api/orders/track", "destination": "/api/orders?resource=track" }
   ]
 }
