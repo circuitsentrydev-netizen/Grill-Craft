@@ -804,3 +804,31 @@
   .gc-admin *::before,
   .gc-admin *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Console visual refinement */
+.gc-admin { background: #f4efe6; }
+.gc-admin-auth { background: #171310; }
+.gc-auth-card { max-width: 500px; }
+.gc-brand-mark { border-radius: 13px; box-shadow: 0 8px 24px rgba(214,64,24,.2); }
+.gc-auth-card h1,.gc-page-heading h1 { letter-spacing: -.035em; }
+.gc-login-form input,.gc-deal-form input,.gc-deal-form textarea,.gc-deal-form select,.gc-order-actions select {
+  border-radius: 10px; transition: border-color .18s ease,box-shadow .18s ease;
+}
+.gc-login-form input:focus,.gc-deal-form input:focus,.gc-deal-form textarea:focus,.gc-deal-form select:focus {
+  border-color: var(--gc-ember); box-shadow: 0 0 0 3px rgba(214,64,24,.1); outline: none;
+}
+.gc-topbar { position: sticky; top: 0; z-index: 30; box-shadow: 0 6px 24px rgba(28,20,14,.12); }
+.gc-summary-strip { overflow: hidden; border-radius: 16px; }
+.gc-workspace { gap: 20px; }
+.gc-panel { overflow: hidden; border-radius: 16px; box-shadow: 0 10px 28px rgba(47,34,23,.06); }
+.gc-button { border-radius: 999px; }
+.gc-order-row,.gc-deal-row { transition: background .18s ease; }
+.gc-order-row:hover,.gc-deal-row:hover { background: rgba(214,64,24,.035); }
+.gc-toggle-button { border-radius: 999px; }
+.gc-deal-image-preview { border-radius: 10px; }
+@media (max-width: 600px) {
+  .gc-auth-card { padding: 34px 22px; }
+  .gc-dashboard { padding-left: 13px; padding-right: 13px; }
+  .gc-summary-strip { border-radius: 12px; }
+  .gc-panel { border-radius: 13px; }
+}
