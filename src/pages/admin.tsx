@@ -507,7 +507,11 @@ function AdminPage() {
             <label htmlFor="gc-login-email">Email address</label>
             <input
               id="gc-login-email"
-              type="email"
+              type="text"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoComplete="username"
               value={loginEmail}
               onChange={(event) => setLoginEmail(event.target.value)}
