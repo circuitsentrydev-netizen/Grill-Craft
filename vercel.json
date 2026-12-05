@@ -3,13 +3,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    {
-      "source": "/admin",
-      "destination": "/"
-    },
-    {
-      "source": "/admin/",
-      "destination": "/"
-    }
+    { "source": "/admin", "destination": "/" },
+    { "source": "/admin/", "destination": "/" },
+    { "source": "/track", "destination": "/" },
+    { "source": "/track/", "destination": "/" }
   ]
 }
