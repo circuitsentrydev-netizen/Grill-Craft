@@ -15,8 +15,17 @@ CREATE TABLE IF NOT EXISTS orders (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Additive columns keep this script safe for databases created from earlier versions.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS sauce_option TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'pending';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_provider TEXT NOT NULL DEFAULT 'manual';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_reference TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS yoco_checkout_id TEXT;
+
 CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC);
 CREATE INDEX IF NOT EXISTS orders_status_created_at_idx ON orders (status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS orders_yoco_checkout_id_idx
+  ON orders (yoco_checkout_id) WHERE yoco_checkout_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS deals (
   id TEXT PRIMARY KEY,
@@ -38,3 +47,20 @@ CREATE TABLE IF NOT EXISTS deals (
 );
 
 CREATE INDEX IF NOT EXISTS deals_active_created_at_idx ON deals (active, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS order_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS order_events_order_created_idx
+  ON order_events (order_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS payment_webhook_events (
+  webhook_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
