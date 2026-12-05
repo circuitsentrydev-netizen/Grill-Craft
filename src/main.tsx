@@ -5,14 +5,20 @@ import { ErrorBoundary } from '@/components/error-boundary';
 
 import './index.css';
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Remove the old preview service worker so customers always receive the
+// current Vercel application and current route handling.
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js').catch((error) => console.error('Service worker registration failed', error));
+    void navigator.serviceWorker.getRegistrations().then((registrations) =>
+      Promise.all(registrations.map((registration) => registration.unregister())),
+    );
   });
+}
+if ('caches' in window) {
+  void window.caches.keys().then((keys) => Promise.all(keys.map((key) => window.caches.delete(key))));
 }
 
 createRoot(document.getElementById('root')!, {
-  // Keeps caught errors off reportError(), which would raise the dev overlay.
   onCaughtError: (error, errorInfo) => {
     console.error(error, errorInfo.componentStack);
   },
