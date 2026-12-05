@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { ApiRequest, ApiResponse } from "./_http";
-import { fail } from "./_http";
+import type { ApiRequest, ApiResponse } from "./_http.js";
+import { fail } from "./_http.js";
 
 const COOKIE_NAME = "gc_admin_session";
 const SESSION_SECONDS = 60 * 60 * 8;
