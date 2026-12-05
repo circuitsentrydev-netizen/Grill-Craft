@@ -50,7 +50,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         deal_id, flavour, quantity, total_rand, notes, status, created_at
     `) as OrderRow[];
     if (!rows[0]) return fail(res, 404, "Order not found.");
-    await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, ${status}, ${'Order status updated to ' + status})`;
+    const messages: Record<string,string> = { confirmed: "Your order has been confirmed by Grill Craft.", preparing: "Your food is now being prepared on the grill.", ready: "Your order is ready for collection or delivery.", completed: "Your order has been completed. Enjoy!", cancelled: "Your order has been cancelled. Please contact Grill Craft if you need help.", new: "Your order has been received by Grill Craft." };
+    await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, ${status}, ${messages[status]})`;
     return ok(res, { order: toOrder(rows[0]) });
   } catch (error) {
     return publicError(res, error);
