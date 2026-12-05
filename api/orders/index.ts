@@ -172,22 +172,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             RETURNING id, customer_name, phone, item_name, unit_price_rand,
               deal_id, flavour, quantity, total_rand, notes, status, created_at
           `) as OrderRow[])
-      : itemType === "whole_chicken"
-        ? ((await sql`
-            INSERT INTO orders (
-              id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
-              flavour, quantity, total_rand, notes, status, sauce_option,
-              payment_status, payment_provider, payment_reference
-            )
-            VALUES (
-              ${id}, ${customerId}, ${customerName}, ${phone}, 'Whole Chicken', 170, NULL,
-              ${flavour}, ${quantity}, ${quantity * 170}, ${notes}, 'new', ${sauceOption},
-              ${paymentStatus}, ${paymentProvider}, ${paymentReference}
-            )
-            RETURNING id, customer_name, phone, item_name, unit_price_rand,
-              deal_id, flavour, quantity, total_rand, notes, status, created_at
-          `) as OrderRow[])
-        : ((await sql`
+      : ((await sql`
             INSERT INTO orders (
               id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
               flavour, quantity, total_rand, notes, status, sauce_option,
