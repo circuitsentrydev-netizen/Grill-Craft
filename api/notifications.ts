@@ -14,7 +14,7 @@ export default async function handler(req:ApiRequest,res:ApiResponse) {
   const id=customerId(req); if(!id)return fail(res,401,"Sign in to view notifications.");
   try {
     const sql=database();
-    const rows=await sql`SELECT e.id, e.order_id AS "orderId", e.event_type AS type, e.message, e.created_at AS "createdAt", o.item_name AS "itemName" FROM order_events e INNER JOIN orders o ON o.id=e.order_id WHERE o.customer_id=${id} ORDER BY e.created_at DESC LIMIT 50`;
+    const rows=await sql`SELECT e.id::text AS id, e.order_id AS "orderId", e.event_type AS type, e.message, e.created_at AS "createdAt", o.item_name AS "itemName" FROM order_events e INNER JOIN orders o ON o.id=e.order_id WHERE o.customer_id=${id} ORDER BY e.created_at DESC LIMIT 50`;
     return ok(res,{notifications:rows});
   } catch(error){return publicError(res,error);}
 }
