@@ -242,7 +242,7 @@ function PublicSite() {
           <article className="deal-card menu-product-card">
             <div className="deal-image deal-image-placeholder menu-product-art" aria-hidden="true"><Flame /></div>
             <div className="deal-copy">
-              <p className="deal-label">SATURDAY SPECIAL · ORDER BY FRIDAY</p>
+              <p className="deal-label">SATURDAY SPECIAL · AVAILABLE TO ORDER TODAY</p>
               <h3>Two halves. Full-on feast.</h3>
               <p className="deal-description">Two half chickens, homemade coleslaw, medium chips and four rotis. Choose Peri-Peri or Moroccan.</p>
               <p className="deal-price"><strong>R220</strong></p>
@@ -457,7 +457,7 @@ function PublicSite() {
                   </button>
                 </form>
                 <p className="dialog-footnote">
-                  {orderOffer.id ? 'We’ll contact you to confirm your order' : 'Order by Friday · We’ll contact you to confirm'}
+                  {orderOffer.id ? 'We’ll contact you to confirm your order' : 'Order today · We’ll contact you to confirm'}
                 </p>
               </>
             )}
