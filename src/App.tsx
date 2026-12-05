@@ -216,14 +216,6 @@ function PublicSite() {
     setOrderInfoOpen(true);
   };
 
-  const startYocoPayment = async (orderId: string) => {
-    const checkout = await apiRequest<{ checkoutUrl: string }>('/api/payments/create', {
-      method: 'POST',
-      body: JSON.stringify({ orderId }),
-    });
-    window.location.assign(checkout.checkoutUrl);
-  };
-
   const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setOrderSubmitting(true);
@@ -471,7 +463,7 @@ function PublicSite() {
                 </p>
                 <p className="dialog-footnote">Estimated total · R{submittedOrder.totalRand.toFixed(0)}</p>
                 {orderError && <p className="form-error" role="alert">{orderError}</p>}
-                <p className="dialog-footnote">Payment choice: {paymentMethod === 'bank_transfer' ? 'Bank transfer — request verified account details on WhatsApp.' : paymentMethod === 'delivery' ? 'Pay in person when your order is delivered.' : paymentMethod === 'pickup' ? 'Pay in person when collecting your order.' : 'Pay in person when placing or confirming your order.'}</p>
+                <p className="dialog-footnote">Payment choice: {paymentMethod === 'bank_transfer' ? 'Bank transfer — request verified account details on WhatsApp.' : paymentMethod === 'delivery' ? 'Pay in person when your order is delivered.' : paymentMethod === 'pickup' ? 'Pay in person when collecting your order.' : 'Pay in person when confirming your order.'}</p>
                 <a className="dialog-done" target="_blank" rel="noreferrer" href={`https://wa.me/${(import.meta.env.VITE_WHATSAPP_NUMBER || '27718718052').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello Grill Craft, I have placed order ${submittedOrder.id.slice(0, 8).toUpperCase()} for ${orderForm.quantity} x ${orderOffer.title}. Flavour: ${selectedFlavour}. Total: R${submittedOrder.totalRand.toFixed(2)}. Payment: ${paymentMethod.toUpperCase()}. Name: ${orderForm.customerName}. Please confirm my order.`)}`}> <MessageCircle size={16} /> Send order to WhatsApp <ArrowUpRight size={16} /></a>
                 <a className="text-order" href={'/track?order=' + encodeURIComponent(submittedOrder.id)}>Track this order</a>
                 <button className="dialog-done" onClick={() => setOrderInfoOpen(false)} data-testid="button-close-order-success">
@@ -539,10 +531,11 @@ function PublicSite() {
                   <label className="sauce-option">
                     <span>How would you like to order / pay?</span>
                     <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as typeof paymentMethod)}>
-                      <option value="whatsapp">WhatsApp order — confirm with Fred</option>
-                      <option value="cash">Cash on collection / delivery</option>
-                      <option value="eft">EFT / pay-to-account — request details on WhatsApp</option>
-                      <option value="yoco">Pay online with Yoco</option>
+                      <option value="in_person">In person</option>
+                      <option value="delivery">Pay upon delivery</option>
+                      <option value="pickup">Pay on pickup</option>
+                      <option value="bank_transfer">Bank transfer / EFT</option>
+                      <option value="yoco" disabled>Yoco online payment — coming soon</option>
                     </select>
                   </label>
                   <label className="sauce-option">
