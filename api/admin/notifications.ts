@@ -1,7 +1,7 @@
-import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "./lib/_auth.js";
-import { database } from "./lib/_database.js";
-import { fail, methodNotAllowed, ok, publicError } from "./lib/_http.js";
-import type { ApiRequest, ApiResponse } from "./lib/_http.js";
+import { adminAuthConfigured, authenticateAdmin, requireSameOrigin } from "../lib/_auth.js";
+import { database } from "../lib/_database.js";
+import { fail, methodNotAllowed, ok, publicError } from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
