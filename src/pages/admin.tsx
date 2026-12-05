@@ -159,6 +159,7 @@ function AdminPage() {
   const [manualOrderPending, setManualOrderPending] = useState(false);
   const [dealErrors, setDealErrors] = useState<Record<string, string>>({});
   const [dealPending, setDealPending] = useState(false);
+  const [editingDealId, setEditingDealId] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState<string | null>(null);
   const [togglingDeal, setTogglingDeal] = useState<string | null>(null);
   const [logoutPending, setLogoutPending] = useState(false);
@@ -415,13 +416,14 @@ function AdminPage() {
       active: dealForm.active,
     };
     try {
-      await apiRequest<{ deal: Deal }>('/api/deals', {
-        method: 'POST',
+      await apiRequest<{ deal: Deal }>(editingDealId ? `/api/deals/${encodeURIComponent(editingDealId)}` : '/api/deals', {
+        method: editingDealId ? 'PATCH' : 'POST',
         body: JSON.stringify(payload),
       });
       setDealForm(emptyDeal);
       setDealErrors({});
-      setNotice('Offer created. Your front page is up to date.');
+      setNotice(editingDealId ? 'Offer updated. Your customer pages are up to date.' : 'Offer created. Your front page is up to date.');
+      setEditingDealId(null);
       await refreshLists();
     } catch (error) {
       if (!handleUnauthorized(error)) {
@@ -732,11 +734,12 @@ function AdminPage() {
               <div className="gc-panel-heading gc-deal-heading">
                 <div>
                   <p className="gc-section-index">02 / FRONT PAGE</p>
-                  <h2 id="gc-create-deal-title">Put on a special</h2>
+                  <h2 id="gc-create-deal-title">{editingDealId ? "Edit this special" : "Put on a special"}</h2>
                   <p>Make an offer worth gathering for.</p>
                 </div>
                 <span className="gc-deal-icon"><Tag size={19} aria-hidden="true" /></span>
               </div>
+              {editingDealId && <button className="gc-icon-refresh" type="button" onClick={() => { setEditingDealId(null); setDealForm(emptyDeal); setDealErrors({}); }}>Cancel edit</button>}
               <form className="gc-deal-form" onSubmit={handleCreateDeal} noValidate>
                 <div className="gc-field">
                   <label htmlFor="deal-title">Offer title <span>Required</span></label>
@@ -790,7 +793,7 @@ function AdminPage() {
                   <span><strong>Publish as soon as it’s created</strong><small>Show this offer on the public page.</small></span>
                 </label>
                 <button className="gc-button gc-button-primary gc-create-button" type="submit" disabled={dealPending} data-testid="button-create-deal">
-                  {dealPending ? <><span className="gc-button-pulse" />Putting it together</> : <><Plus size={17} aria-hidden="true" /> Create offer</>}
+                  {dealPending ? <><span className="gc-button-pulse" />Saving offer…</> : <>{editingDealId ? "Save changes" : <><Plus size={17} aria-hidden="true" /> Create offer</>}</> }
                 </button>
               </form>
             </section>
@@ -822,6 +825,7 @@ function AdminPage() {
                         <strong data-testid={`text-deal-title-${deal.id}`}>{deal.title}</strong>
                         <span>{formatRand(deal.priceRand)}{deal.originalPriceRand ? <del>{formatRand(deal.originalPriceRand)}</del> : ''}</span>
                       </div>
+                      <button className="gc-button gc-button-secondary" type="button" onClick={() => { setEditingDealId(deal.id); setDealForm({ title: deal.title, description: deal.description, priceRand: String(deal.priceRand), originalPriceRand: deal.originalPriceRand == null ? "" : String(deal.originalPriceRand), imageUrl: deal.imageUrl || "", startsAt: deal.startsAt ? new Date(deal.startsAt).toISOString().slice(0,16) : "", endsAt: deal.endsAt ? new Date(deal.endsAt).toISOString().slice(0,16) : "", active: deal.active }); setDealErrors({}); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button>
                       <div className="gc-deal-publish">
                         <span className={`gc-publish-status${deal.active ? ' is-live' : ''}`} data-testid={`status-deal-${deal.id}`}>
                           <i />{deal.active ? 'Live' : 'Hidden'}
