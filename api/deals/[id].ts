@@ -2,16 +2,16 @@ import {
   adminAuthConfigured,
   authenticateAdmin,
   requireSameOrigin,
-} from "../lib/_auth";
-import { database, toDeal, type DealRow } from "../lib/_database";
+} from "../lib/_auth.js";
+import { database, toDeal, type DealRow } from "../lib/_database.js";
 import {
   fail,
   methodNotAllowed,
   ok,
   publicError,
   requestBody,
-} from "../lib/_http";
-import type { ApiRequest, ApiResponse } from "../lib/_http";
+} from "../lib/_http.js";
+import type { ApiRequest, ApiResponse } from "../lib/_http.js";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== "PATCH") return methodNotAllowed(res, ["PATCH"]);
