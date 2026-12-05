@@ -5,6 +5,17 @@ import { requireSameOrigin } from "./lib/_auth.js";
 import type { ApiRequest, ApiResponse } from "./lib/_http.js";
 
 const COOKIE = "gc_customer_session";
+
+async function ensureCustomerAccounts(sql: ReturnType<typeof database>) {
+  await sql`CREATE TABLE IF NOT EXISTS customer_accounts (
+    id TEXT PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password_salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`;
+}
 function secret() {
   const value = process.env.SESSION_SECRET;
   if (!value || value.length < 32) throw new Error("Customer authentication is not configured.");
@@ -40,6 +51,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!id) return fail(res, 401, "Please sign in.");
     try {
       const sql = database();
+      await ensureCustomerAccounts(sql);
       const rows = (await sql`SELECT id, full_name, email FROM customer_accounts WHERE id = ${id} LIMIT 1`) as { id: string; full_name: string; email: string }[];
       if (!rows[0]) return fail(res, 401, "Please sign in.");
       return ok(res, { customer: { id: rows[0].id, name: rows[0].full_name, email: rows[0].email } });
@@ -55,6 +67,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return fail(res, 400, "Enter a valid email and a password of at least 8 characters.");
   try {
     const sql = database();
+    await ensureCustomerAccounts(sql);
     if (action === "register") {
       const name = requiredText(body?.name, 100);
       if (!name) return fail(res, 400, "Enter your full name.");
