@@ -41,6 +41,7 @@ type Deal = {
 };
 
 type Admin = { email: string };
+type MenuItem = { key: string; title: string; price: number; description: string; active: boolean };
 type ManualOrderForm = { customerName: string; phone: string; itemName: string; unitPriceRand: string; quantity: string; flavour: string; paymentMethod: 'cash' | 'eft' | 'whatsapp'; notes: string };
 type ApiMessage = { error?: string; message?: string };
 type DealForm = {
@@ -148,6 +149,8 @@ function AdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
   const [deals, setDeals] = useState<Deal[]>([]);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -209,6 +212,28 @@ function AdminPage() {
     }
   }, [handleUnauthorized]);
 
+  const loadMenu = useCallback(async () => {
+    try {
+      const result = await apiRequest<{ items: MenuItem[] }>('/api/menu?admin=1');
+      setMenuItems(result.items);
+    } catch (error) {
+      if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Menu could not be loaded.'); setNoticeError(true); }
+    }
+  }, [handleUnauthorized]);
+
+  const saveMenuItem = async (item: MenuItem) => {
+    setSavingMenuKey(item.key);
+    setNotice('');
+    setNoticeError(false);
+    try {
+      await apiRequest<{ item: MenuItem }>('/api/menu', { method: 'PATCH', body: JSON.stringify(item) });
+      setNotice(item.active ? 'Menu item updated and visible to customers.' : 'Menu item updated and hidden from customers.');
+      await loadMenu();
+    } catch (error) {
+      if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Menu item could not be saved.'); setNoticeError(true); }
+    } finally { setSavingMenuKey(null); }
+  };
+
   const loadAvailability = useCallback(async () => {
     try {
       const result = await apiRequest<{ saturdaySpreadAvailable: boolean }>('/api/availability');
@@ -220,9 +245,9 @@ function AdminPage() {
 
   const refreshLists = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadOrders(), loadDeals(), loadAvailability()]);
+    await Promise.all([loadOrders(), loadDeals(), loadAvailability(), loadMenu()]);
     setRefreshing(false);
-  }, [loadAvailability, loadDeals, loadOrders]);
+  }, [loadAvailability, loadDeals, loadMenu, loadOrders]);
 
   const updateAvailability = async (available: boolean) => {
     setAvailabilitySaving(true);
@@ -260,10 +285,10 @@ function AdminPage() {
     if (!admin) return;
     void refreshLists();
     const timer = window.setInterval(() => {
-      void Promise.all([loadOrders(), loadDeals()]);
+      void Promise.all([loadOrders(), loadDeals(), loadMenu()]);
     }, 12000);
     return () => window.clearInterval(timer);
-  }, [admin, loadDeals, loadOrders, refreshLists]);
+  }, [admin, loadDeals, loadMenu, loadOrders, refreshLists]);
 
   const activeOrders = useMemo(
     () => orders.filter((order) => !['completed', 'cancelled'].includes(order.status)),
@@ -727,6 +752,19 @@ function AdminPage() {
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,padding:"12px 0"}}>
                 <div><strong>{spreadAvailable ? "Available to order" : "Currently unavailable"}</strong><small style={{display:"block",opacity:.7,marginTop:5}}>{spreadAvailable ? "The order button is live on the customer website." : "Customers cannot submit a Saturday Spread order."}</small></div>
                 <button className={`gc-toggle-button${spreadAvailable ? " is-on" : ""}`} type="button" role="switch" aria-checked={spreadAvailable} aria-label="Toggle Saturday Spread availability" disabled={availabilitySaving} onClick={() => void updateAvailability(!spreadAvailable)}><span /></button>
+              </div>
+            </section>
+
+            <section className="gc-panel gc-deal-form-panel" aria-labelledby="gc-menu-manage-title">
+              <div className="gc-panel-heading gc-deal-heading"><div><p className="gc-section-index">04 / MENU MANAGEMENT</p><h2 id="gc-menu-manage-title">Edit your menu</h2><p>Change prices, descriptions and whether each meal is visible to customers.</p></div><span className="gc-deal-icon"><Flame size={19}/></span></div>
+              <div className="gc-menu-admin-list">
+                {menuItems.map(item => <form key={item.key} className="gc-deal-form" onSubmit={event=>{event.preventDefault();void saveMenuItem(item);}}>
+                  <div className="gc-field"><label>Meal name</label><input required maxLength={100} value={item.title} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,title:event.target.value}:row))}/></div>
+                  <div className="gc-field"><label>Description</label><textarea required maxLength={400} rows={2} value={item.description} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,description:event.target.value}:row))}/></div>
+                  <div className="gc-field-row"><div className="gc-field"><label>Price (R)</label><input type="number" min="0.01" step="0.01" required value={item.price} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,price:Number(event.target.value)}:row))}/></div>
+                  <label className="gc-publish-check"><input type="checkbox" checked={item.active} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,active:event.target.checked}:row))}/><span className="gc-check-visual"><Check size={12}/></span><span><strong>{item.active?"Visible on menu":"Hidden from menu"}</strong></span></label></div>
+                  <button className="gc-button gc-button-primary gc-create-button" type="submit" disabled={savingMenuKey===item.key}>{savingMenuKey===item.key?"Saving…":"Save menu item"}</button>
+                </form>)}
               </div>
             </section>
 
