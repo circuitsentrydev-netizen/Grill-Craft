@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Flame, LoaderCircle, Menu, MessageCircle, X } from 'lucide-react';
 import { Route, Switch } from 'wouter';
 import AdminPage from '@/pages/admin';
+import DriverPage from '@/pages/driver';
 import NotFound from '@/pages/not-found';
 import CustomerAuthPage from '@/pages/customer-auth';
 import MenuPage from '@/pages/menu';
@@ -510,6 +511,7 @@ function TrackPage() {
   const [phone, setPhone] = useState(new URLSearchParams(window.location.search).get('phone') || '');
   const [order, setOrder] = useState<{ id: string; itemName: string; flavour: string; quantity: number; totalRand: number; status: string; paymentStatus: string; sauceOption: string; createdAt: string; estimatedWaitMinutes: number | null } | null>(null);
   const [events, setEvents] = useState<{ event_type: string; message: string; created_at: string }[]>([]);
+  const [deliveryLocation, setDeliveryLocation] = useState<{latitude:number;longitude:number;accuracy:number;updatedAt:string}|null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
@@ -519,7 +521,7 @@ function TrackPage() {
     if (!orderId.trim() || !phone.trim()) return;
     if (!silent) setLoading(true);
     try {
-      const result = await apiRequest<{ order: NonNullable<typeof order>; events: typeof events }>(
+      const result = await apiRequest<{ order: NonNullable<typeof order>; events: typeof events; deliveryLocation: typeof deliveryLocation }>(
         '/api/orders/track?id=' + encodeURIComponent(orderId.trim()) + '&phone=' + encodeURIComponent(phone.trim())
       );
       const previous = lastKnownOrder.current;
@@ -532,6 +534,7 @@ function TrackPage() {
       lastKnownOrder.current = { status: result.order.status, paymentStatus: result.order.paymentStatus };
       setOrder(result.order);
       setEvents(result.events);
+      setDeliveryLocation(result.deliveryLocation);
       setError('');
     } catch (e) {
       if (!silent) setError(e instanceof Error ? e.message : 'Order could not be found.');
@@ -581,6 +584,7 @@ function TrackPage() {
           <p>{order.sauceOption === 'smothered' ? 'Smothered sauce for dipping' : 'No extra dipping sauce'}</p>
           <p className="tracking-total">Total · R{order.totalRand.toFixed(2)}</p>
           <p className="gc-estimated-wait">{order.estimatedWaitMinutes ? 'Estimated wait: about ' + order.estimatedWaitMinutes + ' minutes' : 'Estimated wait will appear when the kitchen updates it.'}</p>
+          {deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Live delivery location</h3><p>Driver GPS updated {new Date(deliveryLocation.updatedAt).toLocaleTimeString('en-ZA')} · accuracy ±{Math.round(deliveryLocation.accuracy)} m</p><iframe title="Live delivery location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude + '&z=16&output=embed'} /><a href={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude} target="_blank" rel="noreferrer">Open live location in Google Maps <ArrowUpRight size={15}/></a><p className="dialog-footnote">The map refreshes as the driver’s phone sends GPS updates.</p></section>}
           <button className="text-order" type="button" onClick={enableNotifications}>Enable order notifications</button>
           <p className="dialog-footnote">This page checks for updates every 12 seconds while it remains open. Browser notifications require your permission.</p>
           <h3>Order updates</h3>
@@ -597,6 +601,7 @@ function App() {
     <Switch>
       <Route path="/" component={PublicSite} />
       <Route path="/admin" component={AdminPage} />
+      <Route path="/driver" component={DriverPage} />
       <Route path="/track" component={TrackPage} />
       <Route path="/account" component={AccountPage} />
       <Route path="/menu" component={MenuPage} />
