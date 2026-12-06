@@ -7,6 +7,7 @@ import { ArrowDownUp,
   Plus,
   RefreshCw,
   Tag,
+  Trash2,
   X,
   Bell,
 } from 'lucide-react';
