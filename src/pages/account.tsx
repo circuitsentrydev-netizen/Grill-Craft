@@ -50,6 +50,7 @@ export default function AccountPage() {
   return <main className="site-shell tracking-shell">
     <header className="site-header"><a className="brand" href="/"><span className="brand-mark"><Flame/></span><span className="brand-type"><strong>GRILL CRAFT</strong><small>(PTY) LTD.</small></span></a><nav className="header-nav"><a href="/menu">Menu</a><a href="/deals">Deals</a><a href="/">Home</a><button className="header-order" onClick={()=>void logout()}>Sign out <LogOut size={15}/></button></nav></header>
     <section className="tracking-page account-page">
+      <a className="gc-back-link" href="/">← Back to home</a>
       <p className="eyebrow">YOUR GRILL CRAFT ACCOUNT</p><h1>Welcome, <em>{customer.name.split(" ")[0]}.</em></h1><p className="dialog-copy">Manage your details and follow every order from the kitchen to your door.</p>
       <section className="tracking-result"><div className="tracking-result-head"><div><p className="eyebrow">PROFILE DETAILS</p><h2><UserRound size={20}/> Your information</h2></div></div>
         <form className="order-form tracking-form" onSubmit={save}>
