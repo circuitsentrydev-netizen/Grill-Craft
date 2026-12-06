@@ -564,6 +564,8 @@ function TrackPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [locationNotice, setLocationNotice] = useState('');
+  const lastKnownLocationUpdate = useRef<string | null>(null);
   const lastKnownOrder = useRef<{ status: string; paymentStatus: string } | null>(null);
 
   const loadOrder = async (silent = false) => {
@@ -578,12 +580,30 @@ function TrackPage() {
         const message = result.order.status !== previous.status
           ? 'Your order is now ' + result.order.status + '.'
           : 'Your payment is now ' + result.order.paymentStatus + '.';
-        new Notification('Grill Craft order update', { body: message });
+        new Notification('Grill Craft order update', { body: message, tag: 'gc-order-' + result.order.id });
+      }
+      const incomingLocation = result.deliveryLocation;
+      const previousLocationUpdate = lastKnownLocationUpdate.current;
+      if (incomingLocation?.updatedAt && incomingLocation.updatedAt !== previousLocationUpdate) {
+        const firstDriverFix = previousLocationUpdate === null;
+        const notice = firstDriverFix
+          ? 'Your driver has started sharing their live location. Open your order to see the map.'
+          : 'Your driver location has just been updated.';
+        setLocationNotice(notice);
+        if (notificationsEnabled && 'Notification' in window && Notification.permission === 'granted') {
+          const notification = new Notification('Grill Craft · Driver location', {
+            body: notice,
+            tag: 'gc-driver-location-' + result.order.id,
+            renotify: true,
+          });
+          notification.onclick = () => { window.focus(); notification.close(); };
+        }
+        lastKnownLocationUpdate.current = incomingLocation.updatedAt;
       }
       lastKnownOrder.current = { status: result.order.status, paymentStatus: result.order.paymentStatus };
       setOrder(result.order);
       setEvents(result.events);
-      setDeliveryLocation(result.deliveryLocation);
+      setDeliveryLocation(incomingLocation);
       setError('');
     } catch (e) {
       if (!silent) setError(e instanceof Error ? e.message : 'Order could not be found.');
@@ -597,7 +617,7 @@ function TrackPage() {
   }, []);
   useEffect(() => {
     if (!order || !phone) return;
-    const timer = window.setInterval(() => void loadOrder(true), 12000);
+    const timer = window.setInterval(() => void loadOrder(true), 4000);
     return () => window.clearInterval(timer);
   }, [order?.id, phone, notificationsEnabled]);
 
@@ -608,6 +628,7 @@ function TrackPage() {
     }
     const permission = await Notification.requestPermission();
     setNotificationsEnabled(permission === 'granted');
+    if (permission === 'granted') setLocationNotice('Notifications enabled. We will alert you when your driver first shares GPS and whenever their location updates.');
     if (permission !== 'granted') setError('Notifications were not enabled. Keep this page open to refresh your tracking manually.');
   };
 
@@ -636,9 +657,10 @@ function TrackPage() {
           <p className="tracking-total">Total · R{order.totalRand.toFixed(2)}</p>
           <p className="gc-estimated-wait">{order.estimatedWaitMinutes ? 'Estimated wait: about ' + order.estimatedWaitMinutes + ' minutes' : 'Estimated wait will appear when the kitchen updates it.'}</p>
           {order.deliveryType === 'delivery' && !deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Driver location</h3><p>The driver has not shared a GPS position yet. This section will update automatically as soon as live sharing starts.</p></section>}
+          {locationNotice && <div className="gc-location-alert" role="status"><Bell size={17}/><span>{locationNotice}</span><button type="button" aria-label="Dismiss notification" onClick={()=>setLocationNotice('')}>×</button></div>}
           {deliveryLocation && <section className="gc-live-delivery"><div className="gc-live-map-heading"><div><p className="eyebrow">LIVE DELIVERY</p><h3><MapPin size={18}/> Driver on the way</h3></div><span className="gc-live-indicator"><i/> LIVE</span></div><BuiltInDeliveryMap location={deliveryLocation}/><div className="gc-live-map-meta"><span><strong>GPS updated</strong>{new Date(deliveryLocation.updatedAt).toLocaleTimeString('en-ZA')}</span><span><strong>Accuracy</strong>±{Math.round(deliveryLocation.accuracy)} m</span></div><p className="dialog-footnote">Your driver's position refreshes automatically while this page is open. Map data © OpenStreetMap contributors.</p></section>}
           <button className="text-order" type="button" onClick={enableNotifications}>Enable order notifications</button>
-          <p className="dialog-footnote">This page checks for updates every 12 seconds while it remains open. Browser notifications require your permission.</p>
+          <p className="dialog-footnote">This page checks for driver and order updates every 4 seconds while open. Allow notifications to receive browser alerts when your driver starts GPS sharing or updates their position.</p>
           <h3>Order updates</h3>
           <ol className="tracking-events">{events.map((event, index) => <li key={event.event_type + event.created_at + index}><strong>{event.message}</strong><time>{new Date(event.created_at).toLocaleString('en-ZA')}</time></li>)}</ol>
         </section>}
