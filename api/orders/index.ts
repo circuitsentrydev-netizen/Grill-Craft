@@ -46,7 +46,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await sql`CREATE TABLE IF NOT EXISTS delivery_locations (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, latitude DOUBLE PRECISION NOT NULL, longitude DOUBLE PRECISION NOT NULL, accuracy_m DOUBLE PRECISION, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
-      const exists = await sql`SELECT id FROM orders WHERE id = ${orderId} LIMIT 1`;
+      const exists = (await sql`SELECT id FROM orders WHERE id = ${orderId} LIMIT 1`) as { id: string }[];
       if (!exists.length) return fail(res, 404, "Order not found.");
       await sql`INSERT INTO delivery_locations(order_id,latitude,longitude,accuracy_m,updated_at) VALUES(${orderId},${latitude},${longitude},${accuracy},NOW()) ON CONFLICT(order_id) DO UPDATE SET latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude,accuracy_m=EXCLUDED.accuracy_m,updated_at=NOW()`;
       return ok(res, { success: true });
@@ -103,7 +103,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
       await sql`CREATE TABLE IF NOT EXISTS delivery_locations (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, latitude DOUBLE PRECISION NOT NULL, longitude DOUBLE PRECISION NOT NULL, accuracy_m DOUBLE PRECISION, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
-      const locations = await sql`SELECT latitude,longitude,accuracy_m AS accuracy,updated_at AS "updatedAt" FROM delivery_locations WHERE order_id=${id} LIMIT 1`;
+      const locations = (await sql`SELECT latitude,longitude,accuracy_m AS accuracy,updated_at AS "updatedAt" FROM delivery_locations WHERE order_id=${id} LIMIT 1`) as { latitude: number; longitude: number; accuracy: number; updatedAt: Date | string }[];
       const order = rows[0];
       return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, estimatedWaitMinutes: order.estimated_wait_minutes, deliveryType: order.delivery_type, deliveryAddress: order.delivery_address, createdAt: new Date(order.created_at).toISOString() }, events, deliveryLocation: locations[0] || null });
     } catch (error) { return publicError(res, error); }
