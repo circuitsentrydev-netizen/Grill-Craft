@@ -152,6 +152,17 @@ function PublicSite() {
     setOrderInfoOpen(true);
   };
 
+  const logoutCustomer = async () => {
+    try {
+      await apiRequest('/api/customer-auth?action=logout', { method: 'POST', body: JSON.stringify({}) });
+      setCustomerSignedIn(false);
+      setMenuOpen(false);
+      window.location.assign('/');
+    } catch (error) {
+      setOrderError(error instanceof Error ? error.message : 'Could not sign out. Please try again.');
+    }
+  };
+
   const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setOrderSubmitting(true);
@@ -195,7 +206,8 @@ function PublicSite() {
           <a href="/menu" onClick={() => setMenuOpen(false)}>Our menu</a>
           <a href="/deals" onClick={() => setMenuOpen(false)}>Deals</a>
           <a href="/track" onClick={() => setMenuOpen(false)}>Track order</a>
-          <a href={customerSignedIn ? "/account" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "Account" : "Sign in / Register"}</a>
+          <a href={customerSignedIn ? "/account" : "/login"} onClick={() => setMenuOpen(false)}>{customerSignedIn ? "My account" : "Sign in / Register"}</a>
+          {customerSignedIn && <button className="header-nav-logout" type="button" onClick={() => void logoutCustomer()}>Sign out</button>}
           <button className="header-order" onClick={() => handleOrder()} data-testid="button-order-header">
             Order now <ArrowUpRight size={16} aria-hidden="true" />
           </button>
