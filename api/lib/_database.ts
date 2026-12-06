@@ -26,6 +26,9 @@ export interface OrderRow {
   notes: string | null;
   status: string;
   created_at: Date | string;
+  estimated_wait_minutes?: number | null;
+  delivery_type?: string;
+  delivery_address?: string | null;
 }
 
 export interface DealRow {
@@ -55,6 +58,9 @@ export function toOrder(row: OrderRow) {
     notes: row.notes,
     status: row.status,
     createdAt: new Date(row.created_at).toISOString(),
+    estimatedWaitMinutes: row.estimated_wait_minutes ?? null,
+    deliveryType: row.delivery_type ?? 'pickup',
+    deliveryAddress: row.delivery_address ?? null,
   };
 }
 
