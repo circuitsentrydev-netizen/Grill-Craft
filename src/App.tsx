@@ -588,6 +588,7 @@ function TrackPage() {
         <nav className="header-nav"><a href="/">Home</a><a href="/#spread">Menu</a></nav>
       </header>
       <section className="tracking-page">
+        <a className="gc-back-link" href="/">← Back to home</a>
         <p className="eyebrow">YOUR GRILL CRAFT ORDER</p>
         <h1>Track your <em>order.</em></h1>
         <p className="dialog-copy">Enter the order reference and the mobile number used at checkout.</p>
