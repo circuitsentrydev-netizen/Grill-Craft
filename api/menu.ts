@@ -42,7 +42,7 @@ export default async function handler(req:ApiRequest,res:ApiResponse) {
   }
   const key=requiredText(body?.key,64); if(!key) return fail(res,400,"Menu item reference is missing.");
   if(req.method==="DELETE"){const rows=await sql`DELETE FROM menu_items WHERE item_key=${key} RETURNING item_key` as { item_key: string }[];if(!rows.length)return fail(res,404,"Menu item was not found.");return ok(res,{success:true,key});}
-  const item=validItem(body);if(!item)return fail(res,400,"Check the menu item details.");
+  const item=validItem(body ?? undefined);if(!item)return fail(res,400,"Check the menu item details.");
   const rows=await sql`UPDATE menu_items SET title=${item.title},price_rand=${item.price},description=${item.description},active=${item.active},updated_at=NOW() WHERE item_key=${key} RETURNING item_key AS key,title,price_rand AS price,description,active` as MenuRow[];
   if(!rows[0])return fail(res,404,"Menu item was not found.");return ok(res,{item:rows[0]});
  } catch(error){return publicError(res,error);}
