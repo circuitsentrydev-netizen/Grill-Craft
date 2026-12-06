@@ -48,7 +48,7 @@ export default function AccountPage() {
   const repeatOrder=(order:CustomerOrder)=>{
     const keys:Record<string,string>={"Quarter chicken & chips":"quarter_chicken_chips","Half chicken & chips":"half_chicken_chips","Full chicken & chips":"full_chicken_chips","Juicy smoked sausage & chips":"smoked_sausage_chips","Combo: quarter chicken, sausage & chips":"quarter_chicken_sausage_chips","Half chicken, 2 sausages & chips":"half_chicken_two_sausages_chips","Full chicken, 4 sausages & chips":"full_chicken_four_sausages_chips","Saturday Spread":"saturday_spread"};
     const key=keys[order.itemName];
-    if(key) window.location.assign("/?checkout=1&item="+encodeURIComponent(key));
+    if(key) window.location.assign("/?checkout=1&item="+encodeURIComponent(key)+"&quantity="+encodeURIComponent(String(order.quantity)));
     else window.location.assign("/menu");
   };
   if(loading)return <main className="site-shell tracking-shell"><section className="tracking-page"><p className="eyebrow">YOUR ACCOUNT</p><h1>Loading <em>your table.</em></h1></section></main>;
