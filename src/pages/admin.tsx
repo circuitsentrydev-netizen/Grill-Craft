@@ -155,7 +155,10 @@ function AdminPage() {
   const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
   const [deals, setDeals] = useState<Deal[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);\n  const [deletingMenuKey, setDeletingMenuKey] = useState<string | null>(null);\n  const [addingMenuItem, setAddingMenuItem] = useState(false);\n  const [newMenuItem, setNewMenuItem] = useState({ title: '', description: '', price: '50', active: true });
+  const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);
+  const [deletingMenuKey, setDeletingMenuKey] = useState<string | null>(null);
+  const [addingMenuItem, setAddingMenuItem] = useState(false);
+  const [newMenuItem, setNewMenuItem] = useState({ title: '', description: '', price: '50', active: true });
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
