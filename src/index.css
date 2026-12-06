@@ -1565,3 +1565,9 @@ body { background: #171310; color: #f5eee3; }
 .gc-live-map-meta span { display:flex; flex-direction:column; gap:4px; padding:11px 12px; border:1px solid rgba(255,255,255,.1); border-radius:9px; color:#f5eee3; font-size:13px; }
 .gc-live-map-meta strong { color:#d7a43b; font:700 9px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.08em; }
 @media(max-width:480px){ .gc-live-delivery{padding:12px}.gc-built-in-map{height:310px}.gc-map-controls button{width:34px;height:34px} }
+
+
+.gc-location-alert { display:flex; align-items:center; gap:10px; margin:14px 0; padding:13px 14px; border:1px solid rgba(237,179,50,.42); border-radius:12px; background:rgba(237,179,50,.12); color:#fff1d9; font-size:14px; }
+.gc-location-alert > svg { flex:0 0 auto; color:#edb332; }
+.gc-location-alert span { flex:1; }
+.gc-location-alert button { border:0; background:transparent; color:inherit; font-size:22px; cursor:pointer; line-height:1; }
