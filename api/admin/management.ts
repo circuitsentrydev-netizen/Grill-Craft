@@ -34,7 +34,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         COUNT(*) FILTER (WHERE payment_status = 'paid')::int AS "paidOrders",
         COUNT(*) FILTER (WHERE payment_status = 'awaiting_verification')::int AS "awaitingPayments",
         COUNT(*) FILTER (WHERE payment_status = 'unpaid')::int AS "unpaidOrders"
-        FROM orders`;
+        FROM orders` as { totalOrders:number; todayOrders:number; todayRevenue:number|string; allRevenue:number|string; completedToday:number; paidOrders:number; awaitingPayments:number; unpaidOrders:number }[];
       const daily = await sql`SELECT date_trunc('day',created_at)::date::text AS day, COUNT(*)::int AS orders,
         COALESCE(SUM(total_rand) FILTER (WHERE status <> 'cancelled'),0)::numeric(12,2) AS revenue
         FROM orders WHERE created_at >= NOW() - INTERVAL '14 days'
