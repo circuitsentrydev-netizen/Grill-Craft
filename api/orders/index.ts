@@ -240,12 +240,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             INSERT INTO orders (
               id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
               flavour, quantity, total_rand, notes, status, sauce_option,
-              payment_status, payment_provider, payment_reference
+              payment_status, payment_provider, payment_reference, delivery_type, delivery_address
             )
             VALUES (
               ${id}, ${customerId}, ${customerName}, ${phone}, 'Saturday Spread', 220, NULL,
               ${flavour}, ${quantity}, ${quantity * 220}, ${notes}, 'new', ${sauceOption},
-              ${paymentStatus}, ${paymentProvider}, ${paymentReference}
+              ${paymentStatus}, ${paymentProvider}, ${paymentReference}, ${deliveryType}, ${deliveryAddress || null}
             )
             RETURNING id, customer_name, phone, item_name, unit_price_rand,
               deal_id, flavour, quantity, total_rand, notes, status, created_at
