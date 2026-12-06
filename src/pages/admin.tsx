@@ -27,6 +27,8 @@ type Order = {
   status: OrderStatus;
   createdAt: string;
   estimatedWaitMinutes?: number | null;
+  deliveryType?: string;
+  deliveryAddress?: string | null;
 };
 
 type Deal = {
@@ -557,6 +559,7 @@ function AdminPage() {
         </div>
         <div className="gc-order-details">
           <span>{order.quantity} × {order.itemName} · {order.flavour}</span>
+          <small className="gc-order-note"><strong>{order.deliveryType === 'delivery' ? 'DELIVERY' : 'PICKUP / COLLECTION'}</strong>{order.deliveryType === 'delivery' && order.deliveryAddress ? ' · ' + order.deliveryAddress : ''}</small>
           {order.notes && <small className="gc-order-note">“{order.notes}”</small>}
         </div>
         <div className="gc-order-total"><strong>{formatRand(order.totalRand)}</strong><small>{formatWhen(order.createdAt)}</small></div>
