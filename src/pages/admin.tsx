@@ -25,6 +25,7 @@ type Order = {
   notes: string | null;
   status: OrderStatus;
   createdAt: string;
+  estimatedWaitMinutes?: number | null;
 };
 
 type Deal = {
@@ -395,6 +396,20 @@ function AdminPage() {
     }
   };
 
+  const updateEstimatedWait = async (order: Order) => {
+    const raw = window.prompt('Estimated waiting time in minutes (0 clears the estimate):', String(order.estimatedWaitMinutes ?? 0));
+    if (raw === null) return;
+    const minutes = Number(raw);
+    if (!Number.isInteger(minutes) || minutes < 0 || minutes > 600) { setNotice('Enter a whole number between 0 and 600 minutes.'); setNoticeError(true); return; }
+    setSavingOrder(order.id);
+    try {
+      await apiRequest('/api/orders/' + encodeURIComponent(order.id), { method: 'PATCH', body: JSON.stringify({ estimatedWaitMinutes: minutes }) });
+      setNotice(minutes ? 'Estimated wait updated to ' + minutes + ' minutes.' : 'Estimated wait cleared.');
+      await refreshLists();
+    } catch (error) { if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Waiting time could not be saved.'); setNoticeError(true); } }
+    finally { setSavingOrder(null); }
+  };
+
   const updateOrderStatus = async (order: Order, status: OrderStatus) => {
     if (status === order.status) return;
     setSavingOrder(order.id);
@@ -547,6 +562,8 @@ function AdminPage() {
       </div>
       <div className="gc-order-actions">
         <span className={`gc-status-pill status-${order.status}`} data-testid={`status-order-${order.id}`}>{statusLabels[order.status]}</span>
+        <span className="gc-order-estimate">{order.estimatedWaitMinutes ? 'Wait: ' + order.estimatedWaitMinutes + ' min' : 'Wait not set'}</span>
+        <button type="button" className="gc-text-button" onClick={() => void updateEstimatedWait(order)}>Set wait time</button>
         <label className="gc-sr-only" htmlFor={`status-${order.id}`}>Change status for {order.customerName}</label>
         <select id={`status-${order.id}`} value={order.status} disabled={savingOrder === order.id} onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)} data-testid={`select-order-status-${order.id}`}>
           {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
