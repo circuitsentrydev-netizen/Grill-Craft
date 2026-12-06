@@ -43,20 +43,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const orderId = requiredText(req.query?.id, 100);
     const body = requestBody(req.body);
     const status = body?.status;
+    const estimate = body?.estimatedWaitMinutes;
     const statuses = new Set(["new", "confirmed", "preparing", "ready", "completed", "cancelled"]);
-    if (!orderId || typeof status !== "string" || !statuses.has(status)) return fail(res, 400, "Choose a valid order status.");
+    if (!orderId || (status !== undefined && (typeof status !== "string" || !statuses.has(status))) || (estimate !== undefined && (!Number.isInteger(Number(estimate)) || Number(estimate) < 0 || Number(estimate) > 600)) || (status === undefined && estimate === undefined)) return fail(res, 400, "Choose a valid status or estimated waiting time.");
     try {
       const sql = database();
-      const rows = (await sql`UPDATE orders SET status = ${status}, updated_at = NOW() WHERE id = ${orderId}
-        RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at`) as OrderRow[];
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
+      const rows = (await sql`UPDATE orders SET status = COALESCE(${status ?? null}, status), estimated_wait_minutes = CASE WHEN ${estimate !== undefined} THEN ${Number(estimate)} ELSE estimated_wait_minutes END, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes`) as (OrderRow & { estimated_wait_minutes: number | null })[];
       if (!rows[0]) return fail(res, 404, "Order not found.");
       const messages: Record<string, string> = {
         confirmed: "Your order has been confirmed by Grill Craft.", preparing: "Your food is now being prepared on the grill.",
         ready: "Your order is ready for collection or delivery.", completed: "Your order has been completed. Enjoy!",
         cancelled: "Your order has been cancelled. Please contact Grill Craft if you need help.", new: "Your order has been received by Grill Craft."
       };
-      await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, ${status}, ${messages[status]})`;
-      return ok(res, { order: toOrder(rows[0]) });
+      if (status !== undefined) await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, ${status}, ${messages[status as string]})`;
+      if (estimate !== undefined) await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, 'estimate', ${Number(estimate) > 0 ? 'Estimated waiting time updated to ' + Number(estimate) + ' minutes.' : 'Estimated waiting time is not set yet.'})`;
+      return ok(res, { order: { ...toOrder(rows[0]), estimatedWaitMinutes: rows[0].estimated_wait_minutes } });
     } catch (error) { return publicError(res, error); }
   }
   if (req.method === "GET" && resource === "mine") {
@@ -75,11 +77,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     if (!id || !phone) return fail(res, 400, "Enter your order reference and phone number.");
     try {
       const sql = database();
-      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string })[];
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
+      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option, estimated_wait_minutes FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string; estimated_wait_minutes: number | null })[];
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
       const order = rows[0];
-      return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, createdAt: new Date(order.created_at).toISOString() }, events });
+      return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, estimatedWaitMinutes: order.estimated_wait_minutes, createdAt: new Date(order.created_at).toISOString() }, events });
     } catch (error) { return publicError(res, error); }
   }
   if (req.method === "GET") {
@@ -91,9 +94,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
     try {
       const sql = database();
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
       const rows = (await sql`
         SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
-          flavour, quantity, total_rand, notes, status, created_at
+          flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes
         FROM orders
         ORDER BY created_at DESC
         LIMIT 250
