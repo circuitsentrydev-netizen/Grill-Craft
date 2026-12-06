@@ -652,6 +652,7 @@ function AdminPage() {
           <span><strong>GRILL CRAFT</strong><small>OWNER’S COUNTER</small></span>
         </div>
         <div className="gc-topbar-right">
+          <a className="gc-signout" href="/driver">Driver GPS</a>
           <button className="gc-admin-notification-button" type="button" onClick={() => setNotificationsOpen((open) => !open)} aria-expanded={notificationsOpen} aria-label={`Notifications, ${adminNotifications.length} recent updates`}>
             <Bell size={17} aria-hidden="true" /><span>Notifications</span>{adminNotifications.filter((item) => item.type === 'created').length > 0 && <b>{adminNotifications.filter((item) => item.type === 'created').length}</b>}
           </button>
