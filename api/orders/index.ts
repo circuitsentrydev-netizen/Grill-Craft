@@ -65,7 +65,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
-      const rows = (await sql`UPDATE orders SET status = COALESCE(${status ?? null}, status), estimated_wait_minutes = CASE WHEN ${estimate !== undefined} THEN ${Number(estimate)} ELSE estimated_wait_minutes END, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes`) as (OrderRow & { estimated_wait_minutes: number | null })[];
+      const rows = (await sql`UPDATE orders SET status = COALESCE(${status ?? null}, status), estimated_wait_minutes = CASE WHEN ${estimate !== undefined} THEN ${Number(estimate)} ELSE estimated_wait_minutes END, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes`) as (OrderRow & { estimated_wait_minutes: number | null; delivery_type: string; delivery_address: string | null })[];
       if (!rows[0]) return fail(res, 404, "Order not found.");
       const messages: Record<string, string> = {
         confirmed: "Your order has been confirmed by Grill Craft.", preparing: "Your food is now being prepared on the grill.",
@@ -84,7 +84,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
-      const rows = await sql`SELECT id, customer_name AS "customerName", phone, item_name AS "itemName", flavour, quantity, total_rand AS "totalRand", status, payment_status AS "paymentStatus", created_at AS "createdAt", estimated_wait_minutes AS "estimatedWaitMinutes" FROM orders WHERE customer_id = ${customerId} ORDER BY created_at DESC LIMIT 100`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_type TEXT NOT NULL DEFAULT 'pickup'`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT`;
+      const rows = await sql`SELECT id, customer_name AS "customerName", phone, item_name AS "itemName", flavour, quantity, total_rand AS "totalRand", status, payment_status AS "paymentStatus", created_at AS "createdAt", estimated_wait_minutes AS "estimatedWaitMinutes", delivery_type AS "deliveryType", delivery_address AS "deliveryAddress" FROM orders WHERE customer_id = ${customerId} ORDER BY created_at DESC LIMIT 100`;
       return ok(res, { orders: rows });
     } catch (error) { return publicError(res, error); }
   }
@@ -95,13 +97,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
-      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option, estimated_wait_minutes FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string; estimated_wait_minutes: number | null })[];
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_type TEXT NOT NULL DEFAULT 'pickup'`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT`;
+      const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option, estimated_wait_minutes, delivery_type, delivery_address FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string; estimated_wait_minutes: number | null })[];
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
       await sql`CREATE TABLE IF NOT EXISTS delivery_locations (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, latitude DOUBLE PRECISION NOT NULL, longitude DOUBLE PRECISION NOT NULL, accuracy_m DOUBLE PRECISION, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
       const locations = await sql`SELECT latitude,longitude,accuracy_m AS accuracy,updated_at AS "updatedAt" FROM delivery_locations WHERE order_id=${id} LIMIT 1`;
       const order = rows[0];
-      return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, estimatedWaitMinutes: order.estimated_wait_minutes, createdAt: new Date(order.created_at).toISOString() }, events, deliveryLocation: locations[0] || null });
+      return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, estimatedWaitMinutes: order.estimated_wait_minutes, deliveryType: order.delivery_type, deliveryAddress: order.delivery_address, createdAt: new Date(order.created_at).toISOString() }, events, deliveryLocation: locations[0] || null });
     } catch (error) { return publicError(res, error); }
   }
   if (req.method === "GET") {
@@ -114,14 +118,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_type TEXT NOT NULL DEFAULT 'pickup'`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT`;
       const rows = (await sql`
         SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
-          flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes
+          flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address
         FROM orders
         ORDER BY created_at DESC
         LIMIT 250
       `) as OrderRow[];
-      return ok(res, { orders: rows.map(toOrder) });
+      return ok(res, { orders: rows.map((row) => ({ ...toOrder(row), estimatedWaitMinutes: row.estimated_wait_minutes ?? null, deliveryType: row.delivery_type ?? 'pickup', deliveryAddress: row.delivery_address ?? null })) });
     } catch (error) {
       return publicError(res, error);
     }
@@ -145,6 +151,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   const paymentStatus = paymentMethod === "bank_transfer" ? "awaiting_transfer" : "pay_on_" + paymentMethod;
   const paymentProvider = paymentMethod === "bank_transfer" ? "bank_transfer" : "manual";
   const paymentReference = paymentMethod;
+  const deliveryAddress = optionalText(body?.deliveryAddress, 500);
+  if (paymentMethod === 'delivery' && (!deliveryAddress || deliveryAddress.trim().length < 8)) return fail(res, 400, 'Enter the full delivery address before placing your order.');
+  const deliveryType = paymentMethod === 'delivery' ? 'delivery' : 'pickup';
   const quantity = Number(body?.quantity);
 
   if (
@@ -166,6 +175,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   try {
     const sql = database();
     await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
+    await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_type TEXT NOT NULL DEFAULT 'pickup'`;
+    await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT`;
+    await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
     await sql`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check`;
     const id = randomUUID();
     let selectedMenuItem: { title: string; price: number } | null = null;
@@ -194,12 +206,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           INSERT INTO orders (
             id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
             flavour, quantity, total_rand, notes, status, sauce_option,
-            payment_status, payment_provider, payment_reference
+            payment_status, payment_provider, payment_reference, delivery_type, delivery_address
           )
           SELECT ${id}, ${customerId}, ${customerName}, ${phone}, deals.title,
             deals.price_rand, deals.id, ${flavour}, ${quantity},
             deals.price_rand * ${quantity}, ${notes}, 'new', ${sauceOption},
-            ${paymentStatus}, ${paymentProvider}, ${paymentReference}
+            ${paymentStatus}, ${paymentProvider}, ${paymentReference}, ${deliveryType}, ${deliveryAddress || null}
           FROM deals
           WHERE deals.id = ${dealId}
             AND deals.active = TRUE
@@ -213,13 +225,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             INSERT INTO orders (
               id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id,
               flavour, quantity, total_rand, notes, status, sauce_option,
-              payment_status, payment_provider, payment_reference
+              payment_status, payment_provider, payment_reference, delivery_type, delivery_address
             )
             VALUES (
               ${id}, ${customerId}, ${customerName}, ${phone}, ${selectedMenuItem!.title},
               ${selectedMenuItem!.price}, NULL, ${flavour}, ${quantity},
               ${quantity * Number(selectedMenuItem!.price)}, ${notes}, 'new', ${sauceOption},
-              ${paymentStatus}, ${paymentProvider}, ${paymentReference}
+              ${paymentStatus}, ${paymentProvider}, ${paymentReference}, ${deliveryType}, ${deliveryAddress || null}
             )
             RETURNING id, customer_name, phone, item_name, unit_price_rand,
               deal_id, flavour, quantity, total_rand, notes, status, created_at
