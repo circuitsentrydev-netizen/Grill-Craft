@@ -63,6 +63,7 @@ function PublicSite() {
     quantity: '1',
     notes: '',
     sauceOption: 'none',
+    deliveryAddress: '',
   });
   const [deals, setDeals] = useState<Deal[]>([]);
   const [menuItems, setMenuItems] = useState(defaultMenuItems);
@@ -168,6 +169,7 @@ function PublicSite() {
           dealId: orderOffer.id,
           sauceOption: orderForm.sauceOption,
           paymentMethod,
+          deliveryAddress: paymentMethod === 'delivery' ? orderForm.deliveryAddress : '',
           menuItemKey: orderOffer.menuItemKey || null,
         }),
       });
@@ -468,6 +470,11 @@ function PublicSite() {
                       <option value="yoco" disabled>Yoco online payment — coming soon</option>
                     </select>
                   </label>
+                  {paymentMethod === 'delivery' && <label className="sauce-option">
+                    <span>Delivery address</span>
+                    <textarea required maxLength={500} rows={3} autoComplete="street-address" placeholder="House / flat number, street, suburb, city, and any directions" value={orderForm.deliveryAddress} onChange={(event) => setOrderForm({ ...orderForm, deliveryAddress: event.target.value })} />
+                    <small className="dialog-footnote">Please provide the full address where your order must be delivered.</small>
+                  </label>}
                   <label className="sauce-option">
                     <span>Smothered-in-sauce dipping</span>
                     <select value={orderForm.sauceOption} onChange={(event) => setOrderForm({ ...orderForm, sauceOption: event.target.value })}>
@@ -509,7 +516,7 @@ function PublicSite() {
 function TrackPage() {
   const [orderId, setOrderId] = useState(new URLSearchParams(window.location.search).get('order') || '');
   const [phone, setPhone] = useState(new URLSearchParams(window.location.search).get('phone') || '');
-  const [order, setOrder] = useState<{ id: string; itemName: string; flavour: string; quantity: number; totalRand: number; status: string; paymentStatus: string; sauceOption: string; createdAt: string; estimatedWaitMinutes: number | null } | null>(null);
+  const [order, setOrder] = useState<{ id: string; itemName: string; flavour: string; quantity: number; totalRand: number; status: string; paymentStatus: string; sauceOption: string; createdAt: string; estimatedWaitMinutes: number | null; deliveryAddress?: string | null; deliveryType?: string } | null>(null);
   const [events, setEvents] = useState<{ event_type: string; message: string; created_at: string }[]>([]);
   const [deliveryLocation, setDeliveryLocation] = useState<{latitude:number;longitude:number;accuracy:number;updatedAt:string}|null>(null);
   const [error, setError] = useState('');
@@ -582,6 +589,7 @@ function TrackPage() {
           <div className="tracking-result-head"><div><p className="eyebrow">ORDER {order.id.slice(0, 8).toUpperCase()}</p><h2>{order.status.replaceAll('_', ' ')}</h2></div><span className="tracking-status">{order.paymentStatus.replaceAll('_', ' ')}</span></div>
           <p>{order.itemName} · {order.flavour} · Qty {order.quantity}</p>
           <p>{order.sauceOption === 'smothered' ? 'Smothered sauce for dipping' : 'No extra dipping sauce'}</p>
+          {order.deliveryType === 'delivery' && <p><strong>Delivery address:</strong> {order.deliveryAddress || 'Address not recorded'}</p>}
           <p className="tracking-total">Total · R{order.totalRand.toFixed(2)}</p>
           <p className="gc-estimated-wait">{order.estimatedWaitMinutes ? 'Estimated wait: about ' + order.estimatedWaitMinutes + ' minutes' : 'Estimated wait will appear when the kitchen updates it.'}</p>
           {deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Live delivery location</h3><p>Driver GPS updated {new Date(deliveryLocation.updatedAt).toLocaleTimeString('en-ZA')} · accuracy ±{Math.round(deliveryLocation.accuracy)} m</p><iframe title="Live delivery location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude + '&z=16&output=embed'} /><a href={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude} target="_blank" rel="noreferrer">Open live location in Google Maps <ArrowUpRight size={15}/></a><p className="dialog-footnote">The map refreshes as the driver’s phone sends GPS updates.</p></section>}
