@@ -3,47 +3,20 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/driver", "destination": "/index.html" },
     { "source": "/api/delivery/location", "destination": "/api/orders?resource=location" },
-    {
-      "source": "/api/availability",
-      "destination": "/api/deals?resource=availability"
-    },
-    {
-      "source": "/api/orders/track",
-      "destination": "/api/orders?resource=track"
-    },
-    {
-      "source": "/admin",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/track",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/login",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/register",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/api/orders/:id",
-      "destination": "/api/orders?resource=update&id=:id"
-    },
-    {
-      "source": "/api/admin/notifications",
-      "destination": "/api/admin/orders?resource=notifications"
-    },
-    {
-      "source": "/api/notifications",
-      "destination": "/api/customer-auth?action=notifications"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/api/availability", "destination": "/api/deals?resource=availability" },
+    { "source": "/api/orders/track", "destination": "/api/orders?resource=track" },
+    { "source": "/api/orders/:id", "destination": "/api/orders?resource=update&id=:id" },
+    { "source": "/api/admin/notifications", "destination": "/api/admin/orders?resource=notifications" },
+    { "source": "/api/notifications", "destination": "/api/customer-auth?action=notifications" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/driver", "destination": "/index.html" },
+    { "source": "/account", "destination": "/index.html" },
+    { "source": "/menu", "destination": "/index.html" },
+    { "source": "/deals", "destination": "/index.html" },
+    { "source": "/track", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/register", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
