@@ -29,6 +29,7 @@ type Order = {
   estimatedWaitMinutes?: number | null;
   deliveryType?: string;
   deliveryAddress?: string | null;
+  paymentStatus?: string;
 };
 
 type Deal = {
@@ -159,6 +160,8 @@ function AdminPage() {
   const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
+  const [reportData, setReportData] = useState<{summary: Record<string, number>; daily: {day:string;orders:number;revenue:number}[]}|null>(null);
+  const [staffActivity, setStaffActivity] = useState<{id:string;orderId:string;actorEmail:string;action:string;createdAt:string}[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);
@@ -210,6 +213,72 @@ function AdminPage() {
       setOrdersLoading(false);
     }
   }, [handleUnauthorized]);
+
+  const loadManagement = useCallback(async () => {
+    try {
+      const [reports, activity] = await Promise.all([
+        apiRequest<{summary: Record<string, number>; daily: {day:string;orders:number;revenue:number}[]}>('/api/admin/management?resource=reports'),
+        apiRequest<{activity: {id:string;orderId:string;actorEmail:string;action:string;createdAt:string}[]}>('/api/admin/management?resource=activity'),
+      ]);
+      setReportData(reports);
+      setStaffActivity(activity.activity);
+    } catch (error) {
+      if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Management reports could not be loaded.'); setNoticeError(true); }
+    }
+  }, [handleUnauthorized]);
+
+  const updatePaymentStatus = async (order: Order, paymentStatus: string) => {
+    if (paymentStatus === (order.paymentStatus || 'unpaid')) return;
+    setSavingOrder(order.id);
+    try {
+      await apiRequest('/api/orders/' + encodeURIComponent(order.id), {method:'PATCH',body:JSON.stringify({paymentStatus})});
+      setNotice('Payment for ' + order.customerName + ' marked ' + paymentStatus.replaceAll('_',' ') + '.');
+      setNoticeError(false);
+      await refreshLists();
+    } catch (error) { if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Payment status could not be updated.'); setNoticeError(true); } }
+    finally { setSavingOrder(null); }
+  };
+
+  const editOrder = async (order: Order) => {
+    const customerName = window.prompt('Customer name:', order.customerName);
+    if (customerName === null) return;
+    const phone = window.prompt('Customer phone:', order.phone);
+    if (phone === null) return;
+    const itemName = window.prompt('Order item:', order.itemName);
+    if (itemName === null) return;
+    const quantityText = window.prompt('Quantity (1–20):', String(order.quantity));
+    if (quantityText === null) return;
+    const unitPriceText = window.prompt('Unit price in R:', String((order.totalRand / order.quantity).toFixed(2)));
+    if (unitPriceText === null) return;
+    const deliveryType = window.prompt('Enter delivery or pickup:', order.deliveryType || 'pickup');
+    if (deliveryType === null) return;
+    const deliveryAddress = deliveryType === 'delivery' ? window.prompt('Full delivery address:', order.deliveryAddress || '') : '';
+    if (deliveryAddress === null) return;
+    const quantity = Number(quantityText), unitPriceRand = Number(unitPriceText);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !Number.isFinite(unitPriceRand) || unitPriceRand <= 0) {
+      setNotice('Enter a valid quantity and unit price.'); setNoticeError(true); return;
+    }
+    setSavingOrder(order.id);
+    try {
+      await apiRequest('/api/orders/' + encodeURIComponent(order.id), {method:'PATCH',body:JSON.stringify({
+        customerName:customerName.trim(),phone:phone.trim(),itemName:itemName.trim(),quantity,unitPriceRand,
+        deliveryType,deliveryAddress,flavour:order.flavour,notes:order.notes || ''
+      })});
+      setNotice('Order details updated and recorded in staff activity.');
+      setNoticeError(false);
+      await refreshLists();
+    } catch (error) { if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Order could not be edited.'); setNoticeError(true); } }
+    finally { setSavingOrder(null); }
+  };
+
+  const printOrder = (order: Order, kind: 'receipt' | 'kitchen') => {
+    const popup = window.open('', '_blank', 'width=420,height=720');
+    if (!popup) { setNotice('Allow pop-ups to print this order.'); setNoticeError(true); return; }
+    const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char] || char));
+    const title = kind === 'receipt' ? 'CUSTOMER RECEIPT' : 'KITCHEN TICKET';
+    popup.document.write('<!doctype html><html><head><title>' + title + '</title><style>body{font:15px Arial,sans-serif;padding:24px;color:#111}h1{text-align:center;font-size:22px}hr{border:0;border-top:1px dashed #777;margin:18px 0}.row{display:flex;justify-content:space-between;gap:12px;margin:9px 0}.big{font-size:20px;font-weight:bold}.muted{color:#555;font-size:12px}@media print{button{display:none}}</style></head><body><h1>GRILL CRAFT<br>' + title + '</h1><p class="muted">Order #' + esc(order.id) + ' · ' + esc(formatWhen(order.createdAt)) + '</p><hr><div class="row"><b>Customer</b><span>' + esc(order.customerName) + '</span></div><div class="row"><b>Phone</b><span>' + esc(order.phone) + '</span></div><div class="row"><b>Order</b><span>' + esc(order.quantity) + ' × ' + esc(order.itemName) + '</span></div><div class="row"><b>Flavour</b><span>' + esc(order.flavour) + '</span></div><div class="row"><b>Type</b><span>' + esc(order.deliveryType || 'pickup') + '</span></div>' + (order.deliveryType === 'delivery' ? '<p><b>Address:</b> ' + esc(order.deliveryAddress) + '</p>' : '') + (kind === 'kitchen' ? '<p><b>Notes:</b> ' + esc(order.notes || 'None') + '</p>' : '<div class="row big"><b>Total</b><span>' + esc(formatRand(order.totalRand)) + '</span></div><p>Payment: ' + esc(order.paymentStatus || 'unpaid') + '</p>') + '<hr><p class="muted">Thank you for choosing Grill Craft.</p><script>window.onload=()=>window.print()<\\/script></body></html>');
+    popup.document.close();
+  };
 
   const loadAdminNotifications = useCallback(async () => {
     try {
@@ -301,9 +370,9 @@ function AdminPage() {
 
   const refreshLists = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([loadOrders(), loadDeals(), loadAvailability(), loadMenu(), loadAdminNotifications()]);
+    await Promise.all([loadOrders(), loadDeals(), loadAvailability(), loadMenu(), loadAdminNotifications(), loadManagement()]);
     setRefreshing(false);
-  }, [loadAdminNotifications, loadAvailability, loadDeals, loadMenu, loadOrders]);
+  }, [loadAdminNotifications, loadAvailability, loadDeals, loadMenu, loadOrders, loadManagement]);
 
   const updateAvailability = async (available: boolean) => {
     setAvailabilitySaving(true);
@@ -341,10 +410,10 @@ function AdminPage() {
     if (!admin) return;
     void refreshLists();
     const timer = window.setInterval(() => {
-      void Promise.all([loadOrders(), loadDeals(), loadMenu(), loadAdminNotifications()]);
+      void Promise.all([loadOrders(), loadDeals(), loadMenu(), loadAdminNotifications(), loadManagement()]);
     }, 12000);
     return () => window.clearInterval(timer);
-  }, [admin, loadAdminNotifications, loadDeals, loadMenu, loadOrders, refreshLists]);
+  }, [admin, loadAdminNotifications, loadDeals, loadMenu, loadOrders, loadManagement, refreshLists]);
 
   const activeOrders = useMemo(
     () => orders.filter((order) => !['completed', 'cancelled'].includes(order.status)),
@@ -575,7 +644,15 @@ function AdminPage() {
       </div>
       <div className="gc-order-actions">
         <span className={`gc-status-pill status-${order.status}`} data-testid={`status-order-${order.id}`}>{statusLabels[order.status]}</span>
+        <label className="gc-order-estimate">Payment
+          <select aria-label={'Payment status for '+order.customerName} value={order.paymentStatus || 'unpaid'} disabled={savingOrder===order.id} onChange={event=>void updatePaymentStatus(order,event.target.value)}>
+            <option value="unpaid">Unpaid</option><option value="awaiting_verification">Awaiting verification</option><option value="paid">Paid</option>
+          </select>
+        </label>
         <span className="gc-order-estimate">{order.estimatedWaitMinutes ? 'Wait: ' + order.estimatedWaitMinutes + ' min' : 'Wait not set'}</span>
+        <button type="button" className="gc-text-button" onClick={()=>void editOrder(order)}>Edit order</button>
+        <button type="button" className="gc-text-button" onClick={()=>printOrder(order,'receipt')}>Print receipt</button>
+        <button type="button" className="gc-text-button" onClick={()=>printOrder(order,'kitchen')}>Kitchen ticket</button>
         <button type="button" className="gc-text-button" onClick={() => void updateEstimatedWait(order)}>Set wait time</button>
         <label className="gc-sr-only" htmlFor={`status-${order.id}`}>Change status for {order.customerName}</label>
         <select id={`status-${order.id}`} value={order.status} disabled={savingOrder === order.id} onChange={(event) => void updateOrderStatus(order, event.target.value as OrderStatus)} data-testid={`select-order-status-${order.id}`}>
@@ -725,6 +802,23 @@ function AdminPage() {
             <small>Published offers</small>
           </div>
           <div className="gc-summary-aside"><Flame size={19} aria-hidden="true" /><span>Made over<br />real fire.</span></div>
+        </section>
+
+        {reportData && <section className="gc-summary-strip" aria-label="Sales overview">
+          <div className="gc-summary-cell"><span className="gc-summary-label">Today's revenue</span><strong>{formatRand(Number(reportData.summary.todayRevenue||0))}</strong><small>{reportData.summary.todayOrders||0} orders today</small></div>
+          <div className="gc-summary-cell"><span className="gc-summary-label">All-time revenue</span><strong>{formatRand(Number(reportData.summary.allRevenue||0))}</strong><small>{reportData.summary.totalOrders||0} total orders</small></div>
+          <div className="gc-summary-cell"><span className="gc-summary-label">Payments to verify</span><strong>{reportData.summary.awaitingPayments||0}</strong><small>{reportData.summary.unpaidOrders||0} unpaid · {reportData.summary.paidOrders||0} paid</small></div>
+          <div className="gc-summary-cell"><span className="gc-summary-label">Completed today</span><strong>{reportData.summary.completedToday||0}</strong><small>Orders fulfilled</small></div>
+        </section>}
+        {reportData && <section className="gc-panel" style={{marginBottom:20,padding:20}}>
+          <div className="gc-panel-heading"><div><p className="gc-section-index">05 / BUSINESS PERFORMANCE</p><h2>Daily sales · last 14 days</h2></div></div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10}}>
+            {reportData.daily.map(day=><div key={day.day} style={{padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}><strong>{formatRand(Number(day.revenue))}</strong><small style={{display:'block',opacity:.7}}>{day.orders} orders · {day.day}</small></div>)}
+          </div>
+        </section>}
+        <section className="gc-panel" style={{marginBottom:20,padding:20}}>
+          <div className="gc-panel-heading"><div><p className="gc-section-index">06 / STAFF ACCOUNTABILITY</p><h2>Staff activity history</h2><p>Order changes, payment updates and the admin account responsible.</p></div></div>
+          {staffActivity.length===0?<p>No staff changes recorded yet.</p>:<div className="gc-notification-list">{staffActivity.slice(0,30).map(item=><article className="gc-admin-notification-item" key={item.id}><div><strong>Order #{item.orderId.slice(0,8).toUpperCase()}</strong><p>{item.action}</p><small>{item.actorEmail} · {formatWhen(item.createdAt)}</small></div></article>)}</div>}
         </section>
 
         <div className="gc-workspace">
