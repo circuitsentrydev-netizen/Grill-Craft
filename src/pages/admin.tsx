@@ -157,6 +157,8 @@ function AdminPage() {
   const [notificationPermission, setNotificationPermission] = useState(typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported');
   const knownAdminNotificationIds = useRef<Set<string> | null>(null);
   const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
   const [deals, setDeals] = useState<Deal[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);
@@ -348,6 +350,13 @@ function AdminPage() {
     () => orders.filter((order) => !['completed', 'cancelled'].includes(order.status)),
     [orders],
   );
+  const filteredOrders = useMemo(() => orders.filter((order) => {
+    const query = orderSearch.trim().toLowerCase();
+    const matchesStatus = orderStatusFilter === 'all' || order.status === orderStatusFilter;
+    const searchable = [order.id, order.customerName, order.phone, order.itemName, order.deliveryAddress || ''].join(' ').toLowerCase();
+    return matchesStatus && (!query || searchable.includes(query));
+  }), [orders, orderSearch, orderStatusFilter]);
+
   const publishedDeals = useMemo(() => deals.filter((deal) => deal.active).length, [deals]);
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
@@ -723,7 +732,7 @@ function AdminPage() {
             <div className="gc-panel-heading">
               <div>
                 <p className="gc-section-index">01 / INCOMING</p>
-                <h2 id="gc-orders-title">The order rail<span className="gc-title-count">{orders.length}</span></h2>
+                <h2 id="gc-orders-title">The order rail<span className="gc-title-count">{filteredOrders.length}</span></h2>
                 <p>Every order, from first hello to ready to collect.</p>
               </div>
               <div className="gc-panel-tools">
@@ -737,6 +746,13 @@ function AdminPage() {
               </div>
             </div>
 
+            <div className="gc-order-filters" style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(150px,220px)',gap:10,margin:'14px 0'}}>
+              <input aria-label="Search orders" value={orderSearch} onChange={(event) => setOrderSearch(event.target.value)} placeholder="Search customer, phone, item or order ID" style={{minWidth:0,width:'100%',padding:'12px 14px',borderRadius:8,border:'1px solid rgba(255,255,255,.16)',background:'rgba(0,0,0,.18)',color:'inherit'}} />
+              <select aria-label="Filter orders by status" value={orderStatusFilter} onChange={(event) => setOrderStatusFilter(event.target.value as 'all' | OrderStatus)} style={{width:'100%',padding:12,borderRadius:8,border:'1px solid rgba(255,255,255,.16)',background:'rgba(0,0,0,.18)',color:'inherit'}}>
+                <option value="all">All statuses</option>
+                {Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
             {ordersError ? (
               <div className="gc-state gc-state-error" role="alert" data-testid="status-orders-error">
                 <CircleAlert size={21} />
@@ -744,7 +760,7 @@ function AdminPage() {
                 <span>{ordersError}</span>
                 <button className="gc-text-button" onClick={() => void loadOrders()} data-testid="button-retry-orders">Try again</button>
               </div>
-            ) : ordersLoading && orders.length === 0 ? (
+            ) : ordersLoading && filteredOrders.length === 0 ? (
               <div className="gc-order-skeletons" aria-label="Loading orders" aria-busy="true">
                 {[1, 2, 3].map((item) => <div className="gc-order-skeleton" key={item}><i /><span /><span /></div>)}
               </div>
@@ -757,12 +773,12 @@ function AdminPage() {
             ) : (
               orderView === "cards" ? (
                 <div className="gc-order-list gc-order-grid" aria-live="polite">
-                  {orders.map(renderOrderCard)}
+                  {filteredOrders.map(renderOrderCard)}
                 </div>
               ) : (
                 <div className="gc-kanban-board" aria-live="polite">
                   {(["new", "confirmed", "preparing", "ready", "completed", "cancelled"] as OrderStatus[]).map((status) => {
-                    const columnOrders = orders.filter((order) => order.status === status);
+                    const columnOrders = filteredOrders.filter((order) => order.status === status);
                     return <section className="gc-kanban-column" key={status} aria-label={statusLabels[status] + " orders"}>
                       <div className="gc-kanban-heading">{statusLabels[status]} <span>{columnOrders.length.toString().padStart(2, "0")}</span></div>
                       {columnOrders.length ? columnOrders.map(renderOrderCard) : <p className="gc-kanban-empty">No orders here</p>}
