@@ -594,7 +594,6 @@ function TrackPage() {
           const notification = new Notification('Grill Craft · Driver location', {
             body: notice,
             tag: 'gc-driver-location-' + result.order.id,
-            renotify: true,
           });
           notification.onclick = () => { window.focus(); notification.close(); };
         }
