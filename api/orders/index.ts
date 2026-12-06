@@ -65,7 +65,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
-      const rows = (await sql`UPDATE orders SET status = COALESCE(${status ?? null}, status), estimated_wait_minutes = CASE WHEN ${estimate !== undefined} THEN ${Number(estimate)} ELSE estimated_wait_minutes END, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes`) as (OrderRow & { estimated_wait_minutes: number | null; delivery_type: string; delivery_address: string | null })[];
+      // Keep status updates and wait-time updates in separate SQL statements.
+      // Number(undefined) becomes NaN in Postgres even when a CASE branch is not used.
+      let rows: (OrderRow & { estimated_wait_minutes: number | null; delivery_type: string; delivery_address: string | null })[];
+      if (status !== undefined && estimate !== undefined) {
+        rows = (await sql`UPDATE orders SET status = ${status}, estimated_wait_minutes = ${Number(estimate)}, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address`) as typeof rows;
+      } else if (status !== undefined) {
+        rows = (await sql`UPDATE orders SET status = ${status}, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address`) as typeof rows;
+      } else {
+        rows = (await sql`UPDATE orders SET estimated_wait_minutes = ${Number(estimate)}, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address`) as typeof rows;
+      }
       if (!rows[0]) return fail(res, 404, "Order not found.");
       const messages: Record<string, string> = {
         confirmed: "Your order has been confirmed by Grill Craft.", preparing: "Your food is now being prepared on the grill.",
