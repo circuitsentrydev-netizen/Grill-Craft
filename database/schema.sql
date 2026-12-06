@@ -38,6 +38,9 @@ CREATE TABLE IF NOT EXISTS orders (
 
 -- Additive columns keep this script safe for databases created from earlier versions.
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_type TEXT NOT NULL DEFAULT 'pickup';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER;
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS sauce_option TEXT NOT NULL DEFAULT 'none';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'pending';
