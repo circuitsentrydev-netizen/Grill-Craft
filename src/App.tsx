@@ -527,6 +527,34 @@ function PublicSite() {
 }
 
 
+type LiveDeliveryPoint = { latitude:number; longitude:number; accuracy:number; updatedAt:string };
+
+function BuiltInDeliveryMap({location}:{location:LiveDeliveryPoint}) {
+  const [zoom,setZoom]=useState(15);
+  const [mapType,setMapType]=useState<'standard'|'humanitarian'>('standard');
+  const latitude=Math.max(-85.0511,Math.min(85.0511,location.latitude));
+  const n=2**zoom;
+  const x=(location.longitude+180)/360*n;
+  const latRad=latitude*Math.PI/180;
+  const y=(1-Math.log(Math.tan(latRad)+1/Math.cos(latRad))/Math.PI)/2*n;
+  const tileX=Math.floor(x), tileY=Math.floor(y);
+  const offsetX=(x-tileX)*256, offsetY=(y-tileY)*256;
+  const tiles=[] as {key:string;url:string;left:string;top:string}[];
+  for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){
+    const tx=tileX+dx, ty=tileY+dy;
+    if(ty<0||ty>=n) continue;
+    const wrappedX=((tx%n)+n)%n;
+    const base=mapType==='standard'?'https://tile.openstreetmap.org':'https://tile.openstreetmap.fr/hot';
+    tiles.push({key:dx+':'+dy,url:base+'/'+zoom+'/'+wrappedX+'/'+ty+'.png',left:'calc(50% + '+(dx*256-offsetX)+'px)',top:'calc(50% + '+(dy*256-offsetY)+'px)'});
+  }
+  return <div className="gc-built-in-map" role="img" aria-label="Live map showing the delivery driver's current GPS position">
+    <div className="gc-map-tiles">{tiles.map(tile=><img key={tile.key} src={tile.url} alt="" draggable={false} style={{position:'absolute',width:256,height:256,left:tile.left,top:tile.top}} />)}</div>
+    <div className="gc-map-center"><span className="gc-map-pulse"/><span className="gc-map-pin"><MapPin size={25}/></span></div>
+    <div className="gc-map-label">DRIVER LIVE LOCATION</div>
+    <div className="gc-map-controls"><button type="button" aria-label="Zoom in" onClick={()=>setZoom(value=>Math.min(19,value+1))}>+</button><button type="button" aria-label="Zoom out" onClick={()=>setZoom(value=>Math.max(3,value-1))}>−</button><button type="button" aria-label="Switch map style" onClick={()=>setMapType(value=>value==='standard'?'humanitarian':'standard')}><Layers size={17}/></button></div>
+    <div className="gc-map-attribution">© OpenStreetMap contributors</div>
+  </div>;
+}
 function TrackPage() {
   const [orderId, setOrderId] = useState(new URLSearchParams(window.location.search).get('order') || '');
   const [phone, setPhone] = useState(new URLSearchParams(window.location.search).get('phone') || '');
@@ -608,7 +636,7 @@ function TrackPage() {
           <p className="tracking-total">Total · R{order.totalRand.toFixed(2)}</p>
           <p className="gc-estimated-wait">{order.estimatedWaitMinutes ? 'Estimated wait: about ' + order.estimatedWaitMinutes + ' minutes' : 'Estimated wait will appear when the kitchen updates it.'}</p>
           {order.deliveryType === 'delivery' && !deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Driver location</h3><p>The driver has not shared a GPS position yet. This section will update automatically as soon as live sharing starts.</p></section>}
-          {deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Live delivery location</h3><p>Driver GPS updated {new Date(deliveryLocation.updatedAt).toLocaleTimeString('en-ZA')} · accuracy ±{Math.round(deliveryLocation.accuracy)} m</p><iframe title="Live delivery location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude + '&z=16&output=embed'} /><a href={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude} target="_blank" rel="noreferrer">Open live location in Google Maps <ArrowUpRight size={15}/></a><p className="dialog-footnote">The map refreshes as the driver’s phone sends GPS updates.</p></section>}
+          {deliveryLocation && <section className="gc-live-delivery"><div className="gc-live-map-heading"><div><p className="eyebrow">LIVE DELIVERY</p><h3><MapPin size={18}/> Driver on the way</h3></div><span className="gc-live-indicator"><i/> LIVE</span></div><BuiltInDeliveryMap location={deliveryLocation}/><div className="gc-live-map-meta"><span><strong>GPS updated</strong>{new Date(deliveryLocation.updatedAt).toLocaleTimeString('en-ZA')}</span><span><strong>Accuracy</strong>±{Math.round(deliveryLocation.accuracy)} m</span></div><p className="dialog-footnote">Your driver's position refreshes automatically while this page is open. Map data © OpenStreetMap contributors.</p></section>}
           <button className="text-order" type="button" onClick={enableNotifications}>Enable order notifications</button>
           <p className="dialog-footnote">This page checks for updates every 12 seconds while it remains open. Browser notifications require your permission.</p>
           <h3>Order updates</h3>
