@@ -36,6 +36,22 @@ const flavours = new Set([
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   const resource = typeof req.query?.resource === "string" ? req.query.resource : "";
+  if (req.method === "POST" && resource === "location") {
+    if (!requireSameOrigin(req, res)) return;
+    if (!adminAuthConfigured() || !authenticateAdmin(req)) return fail(res, 401, "Sign in as staff to share delivery location.");
+    const body = requestBody(req.body);
+    const orderId = requiredText(body?.orderId, 100);
+    const latitude = Number(body?.latitude), longitude = Number(body?.longitude), accuracy = Number(body?.accuracy);
+    if (!orderId || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180 || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 10000) return fail(res, 400, "A valid order and GPS position are required.");
+    try {
+      const sql = database();
+      await sql`CREATE TABLE IF NOT EXISTS delivery_locations (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, latitude DOUBLE PRECISION NOT NULL, longitude DOUBLE PRECISION NOT NULL, accuracy_m DOUBLE PRECISION, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
+      const exists = await sql`SELECT id FROM orders WHERE id = ${orderId} LIMIT 1`;
+      if (!exists.length) return fail(res, 404, "Order not found.");
+      await sql`INSERT INTO delivery_locations(order_id,latitude,longitude,accuracy_m,updated_at) VALUES(${orderId},${latitude},${longitude},${accuracy},NOW()) ON CONFLICT(order_id) DO UPDATE SET latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude,accuracy_m=EXCLUDED.accuracy_m,updated_at=NOW()`;
+      return ok(res, { success: true });
+    } catch (error) { return publicError(res, error); }
+  }
   if (req.method === "PATCH" && resource === "update") {
     if (!requireSameOrigin(req, res)) return;
     if (!adminAuthConfigured()) return fail(res, 503, "Admin access is not configured yet.");
@@ -82,8 +98,10 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       const rows = (await sql`SELECT id, customer_id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, payment_status, sauce_option, estimated_wait_minutes FROM orders WHERE id = ${id} AND phone = ${phone} LIMIT 1`) as (OrderRow & { payment_status: string; sauce_option: string; estimated_wait_minutes: number | null })[];
       if (!rows[0]) return fail(res, 404, "We couldn't find an order with those details.");
       const events = await sql`SELECT event_type, message, created_at FROM order_events WHERE order_id = ${id} ORDER BY created_at ASC`;
+      await sql`CREATE TABLE IF NOT EXISTS delivery_locations (order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE, latitude DOUBLE PRECISION NOT NULL, longitude DOUBLE PRECISION NOT NULL, accuracy_m DOUBLE PRECISION, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
+      const locations = await sql`SELECT latitude,longitude,accuracy_m AS accuracy,updated_at AS "updatedAt" FROM delivery_locations WHERE order_id=${id} LIMIT 1`;
       const order = rows[0];
-      return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, estimatedWaitMinutes: order.estimated_wait_minutes, createdAt: new Date(order.created_at).toISOString() }, events });
+      return ok(res, { order: { id: order.id, itemName: order.item_name, flavour: order.flavour, quantity: Number(order.quantity), totalRand: Number(order.total_rand), status: order.status, paymentStatus: order.payment_status, sauceOption: order.sauce_option, estimatedWaitMinutes: order.estimated_wait_minutes, createdAt: new Date(order.created_at).toISOString() }, events, deliveryLocation: locations[0] || null });
     } catch (error) { return publicError(res, error); }
   }
   if (req.method === "GET") {
