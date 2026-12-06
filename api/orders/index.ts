@@ -174,7 +174,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         ORDER BY created_at DESC
         LIMIT 250
       `) as OrderRow[];
-      return ok(res, { orders: rows.map((row) => ({ ...toOrder(row), estimatedWaitMinutes: row.estimated_wait_minutes ?? null, deliveryType: row.delivery_type ?? 'pickup', deliveryAddress: row.delivery_address ?? null })) });
+      return ok(res, { orders: rows.map((row) => ({ ...toOrder(row), paymentStatus: (row as OrderRow & { payment_status?: string }).payment_status ?? 'unpaid', estimatedWaitMinutes: row.estimated_wait_minutes ?? null, deliveryType: row.delivery_type ?? 'pickup', deliveryAddress: row.delivery_address ?? null })) });
     } catch (error) {
       return publicError(res, error);
     }
