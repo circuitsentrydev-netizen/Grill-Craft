@@ -155,7 +155,7 @@ function AdminPage() {
   const [orderView, setOrderView] = useState<"cards" | "kanban">("cards");
   const [deals, setDeals] = useState<Deal[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);
+  const [savingMenuKey, setSavingMenuKey] = useState<string | null>(null);\n  const [deletingMenuKey, setDeletingMenuKey] = useState<string | null>(null);\n  const [addingMenuItem, setAddingMenuItem] = useState(false);\n  const [newMenuItem, setNewMenuItem] = useState({ title: '', description: '', price: '50', active: true });
   const [spreadAvailable, setSpreadAvailable] = useState(true);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -262,16 +262,23 @@ function AdminPage() {
   }, [handleUnauthorized]);
 
   const saveMenuItem = async (item: MenuItem) => {
-    setSavingMenuKey(item.key);
-    setNotice('');
-    setNoticeError(false);
-    try {
-      await apiRequest<{ item: MenuItem }>('/api/menu', { method: 'PATCH', body: JSON.stringify(item) });
-      setNotice(item.active ? 'Menu item updated and visible to customers.' : 'Menu item updated and hidden from customers.');
-      await loadMenu();
-    } catch (error) {
-      if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Menu item could not be saved.'); setNoticeError(true); }
-    } finally { setSavingMenuKey(null); }
+    setSavingMenuKey(item.key); setNotice(''); setNoticeError(false);
+    try { await apiRequest<{ item: MenuItem }>('/api/menu', { method: 'PATCH', body: JSON.stringify(item) }); setNotice(item.active ? 'Menu item updated and visible to customers.' : 'Menu item updated and hidden from customers.'); await loadMenu(); }
+    catch (error) { if (!handleUnauthorized(error)) { setNotice(error instanceof Error ? error.message : 'Menu item could not be saved.'); setNoticeError(true); } }
+    finally { setSavingMenuKey(null); }
+  };
+  const createMenuItem = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setAddingMenuItem(true); setNotice(''); setNoticeError(false);
+    try { await apiRequest<{ item: MenuItem }>('/api/menu',{method:'POST',body:JSON.stringify({...newMenuItem,price:Number(newMenuItem.price)})}); setNewMenuItem({title:'',description:'',price:'50',active:true}); setNotice('New menu item added and saved.'); await loadMenu(); }
+    catch(error){if(!handleUnauthorized(error)){setNotice(error instanceof Error?error.message:'Menu item could not be added.');setNoticeError(true);}}
+    finally{setAddingMenuItem(false);}
+  };
+  const deleteMenuItem = async (item:MenuItem) => {
+    if(!window.confirm(`Permanently delete "${item.title}" from the menu? This cannot be undone.`)) return;
+    setDeletingMenuKey(item.key);setNotice('');setNoticeError(false);
+    try{await apiRequest<{success:boolean}>('/api/menu',{method:'DELETE',body:JSON.stringify({key:item.key})});setMenuItems(current=>current.filter(row=>row.key!==item.key));setNotice(`"${item.title}" has been deleted.`);}
+    catch(error){if(!handleUnauthorized(error)){setNotice(error instanceof Error?error.message:'Menu item could not be deleted.');setNoticeError(true);}}
+    finally{setDeletingMenuKey(null);}
   };
 
   const loadAvailability = useCallback(async () => {
@@ -811,19 +818,26 @@ function AdminPage() {
             </section>
 
             <section className="gc-panel gc-deal-form-panel" aria-labelledby="gc-menu-manage-title">
-              <div className="gc-panel-heading gc-deal-heading"><div><p className="gc-section-index">04 / MENU MANAGEMENT</p><h2 id="gc-menu-manage-title">Edit your menu</h2><p>Change prices, descriptions and whether each meal is visible to customers.</p></div><span className="gc-deal-icon"><Flame size={19}/></span></div>
-              <div className="gc-menu-admin-list">
-                {menuItems.map(item => <form key={item.key} className="gc-deal-form" onSubmit={event=>{event.preventDefault();void saveMenuItem(item);}}>
-                  <div className="gc-field"><label>Meal name</label><input required maxLength={100} value={item.title} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,title:event.target.value}:row))}/></div>
-                  <div className="gc-field"><label>Description</label><textarea required maxLength={400} rows={2} value={item.description} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,description:event.target.value}:row))}/></div>
-                  <div className="gc-field-row"><div className="gc-field"><label>Price (R)</label><input type="number" min="0.01" step="0.01" required value={item.price} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,price:Number(event.target.value)}:row))}/></div>
-                  <label className="gc-publish-check"><input type="checkbox" checked={item.active} onChange={event=>setMenuItems(current=>current.map(row=>row.key===item.key?{...row,active:event.target.checked}:row))}/><span className="gc-check-visual"><Check size={12}/></span><span><strong>{item.active?"Visible on menu":"Hidden from menu"}</strong></span></label></div>
-                  <button className="gc-button gc-button-primary gc-create-button" type="submit" disabled={savingMenuKey===item.key}>{savingMenuKey===item.key?"Saving…":"Save menu item"}</button>
-                </form>)}
-              </div>
-            </section>
+<div className="gc-panel-heading gc-deal-heading"><div><p className="gc-section-index">04 / MENU MANAGEMENT</p><h2 id="gc-menu-manage-title">Manage your menu</h2><p>Add meals, edit published items, hide items or permanently delete them.</p></div><span className="gc-deal-icon"><Flame size={19}/></span></div>
+<form className="gc-deal-form gc-menu-add-form" onSubmit={createMenuItem}>
+<h3>Add a new menu item</h3>
+<div className="gc-field"><label>Meal name</label><input required maxLength={100} value={newMenuItem.title} onChange={event=>setNewMenuItem(v=>({...v,title:event.target.value}))} placeholder="e.g. Family chicken combo"/></div>
+<div className="gc-field"><label>Description</label><textarea required maxLength={400} rows={2} value={newMenuItem.description} onChange={event=>setNewMenuItem(v=>({...v,description:event.target.value}))} placeholder="Describe what customers will receive"/></div>
+<div className="gc-field-row"><div className="gc-field"><label>Price (R)</label><input type="number" min="0.01" max="100000" step="0.01" required value={newMenuItem.price} onChange={event=>setNewMenuItem(v=>({...v,price:event.target.value}))}/></div><label className="gc-publish-check"><input type="checkbox" checked={newMenuItem.active} onChange={event=>setNewMenuItem(v=>({...v,active:event.target.checked}))}/><span className="gc-check-visual"><Check size={12}/></span><span><strong>{newMenuItem.active?"Publish immediately":"Save as hidden"}</strong></span></label></div>
+<button className="gc-button gc-button-primary gc-create-button" type="submit" disabled={addingMenuItem}>{addingMenuItem?"Adding…":<><Plus size={16}/> Add menu item</>}</button>
+</form>
+<div className="gc-menu-admin-list">
+{menuItems.length===0&&<p className="gc-notification-empty">No menu items found. Add your first meal above.</p>}
+{menuItems.map(item=><form key={item.key} className="gc-deal-form" onSubmit={event=>{event.preventDefault();void saveMenuItem(item);}}>
+<div className="gc-menu-item-heading"><strong>{item.title}</strong><span className={item.active?"gc-menu-status is-live":"gc-menu-status"}>{item.active?"Published":"Hidden"}</span></div>
+<div className="gc-field"><label>Meal name</label><input required maxLength={100} value={item.title} onChange={event=>setMenuItems(rows=>rows.map(row=>row.key===item.key?{...row,title:event.target.value}:row))}/></div>
+<div className="gc-field"><label>Description</label><textarea required maxLength={400} rows={2} value={item.description} onChange={event=>setMenuItems(rows=>rows.map(row=>row.key===item.key?{...row,description:event.target.value}:row))}/></div>
+<div className="gc-field-row"><div className="gc-field"><label>Price (R)</label><input type="number" min="0.01" step="0.01" required value={item.price} onChange={event=>setMenuItems(rows=>rows.map(row=>row.key===item.key?{...row,price:Number(event.target.value)}:row))}/></div><label className="gc-publish-check"><input type="checkbox" checked={item.active} onChange={event=>setMenuItems(rows=>rows.map(row=>row.key===item.key?{...row,active:event.target.checked}:row))}/><span className="gc-check-visual"><Check size={12}/></span><span><strong>{item.active?"Visible on menu":"Hidden from menu"}</strong></span></label></div>
+<div className="gc-menu-item-actions"><button className="gc-button gc-button-primary gc-create-button" type="submit" disabled={savingMenuKey===item.key}>{savingMenuKey===item.key?"Saving…":"Save changes"}</button><button className="gc-menu-delete-button" type="button" onClick={()=>void deleteMenuItem(item)} disabled={deletingMenuKey===item.key||savingMenuKey===item.key}>{deletingMenuKey===item.key?"Deleting…":<><Trash2 size={15}/> Delete item</>}</button></div>
+</form>)}
+</div></section>
 
-            <section className="gc-panel gc-deal-form-panel" aria-labelledby="gc-create-deal-title">
+<section className="gc-panel gc-deal-form-panel" aria-labelledby="gc-create-deal-title">
               <div className="gc-panel-heading gc-deal-heading">
                 <div>
                   <p className="gc-section-index">02 / FRONT PAGE</p>
