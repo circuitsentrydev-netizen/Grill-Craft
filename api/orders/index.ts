@@ -55,35 +55,73 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method === "PATCH" && resource === "update") {
     if (!requireSameOrigin(req, res)) return;
     if (!adminAuthConfigured()) return fail(res, 503, "Admin access is not configured yet.");
-    if (!authenticateAdmin(req)) return fail(res, 401, "Sign in to update order status.");
+    const admin = authenticateAdmin(req);
+    if (!admin) return fail(res, 401, "Sign in to manage orders.");
     const orderId = requiredText(req.query?.id, 100);
     const body = requestBody(req.body);
+    const statuses = new Set(["new", "confirmed", "preparing", "ready", "completed", "cancelled"]);
+    const paymentStatuses = new Set(["paid", "unpaid", "awaiting_verification"]);
     const status = body?.status;
     const estimate = body?.estimatedWaitMinutes;
-    const statuses = new Set(["new", "confirmed", "preparing", "ready", "completed", "cancelled"]);
-    if (!orderId || (status !== undefined && (typeof status !== "string" || !statuses.has(status))) || (estimate !== undefined && (!Number.isInteger(Number(estimate)) || Number(estimate) < 0 || Number(estimate) > 600)) || (status === undefined && estimate === undefined)) return fail(res, 400, "Choose a valid status or estimated waiting time.");
+    const paymentStatus = body?.paymentStatus;
+    const customerName = body?.customerName === undefined ? undefined : requiredText(body.customerName, 100);
+    const phone = body?.phone === undefined ? undefined : requiredText(body.phone, 32);
+    const itemName = body?.itemName === undefined ? undefined : requiredText(body.itemName, 100);
+    const flavour = body?.flavour === undefined ? undefined : requiredText(body.flavour, 40);
+    const quantity = body?.quantity === undefined ? undefined : Number(body.quantity);
+    const unitPrice = body?.unitPriceRand === undefined ? undefined : Number(body.unitPriceRand);
+    const deliveryType = body?.deliveryType;
+    const deliveryAddress = body?.deliveryAddress === undefined ? undefined : optionalText(body.deliveryAddress, 500);
+    const notes = body?.notes === undefined ? undefined : optionalText(body.notes, 1000);
+    const hasEdit = ["customerName","phone","itemName","flavour","quantity","unitPriceRand","deliveryType","deliveryAddress","notes"].some(key => body?.[key] !== undefined);
+    if (!orderId || (status !== undefined && (typeof status !== "string" || !statuses.has(status))) ||
+      (estimate !== undefined && (!Number.isInteger(Number(estimate)) || Number(estimate) < 0 || Number(estimate) > 600)) ||
+      (paymentStatus !== undefined && (typeof paymentStatus !== "string" || !paymentStatuses.has(paymentStatus))) ||
+      (customerName !== undefined && !customerName) ||
+      (phone !== undefined && (!phone || !/^\\+?[0-9()\\s.-]{7,32}$/.test(phone))) ||
+      (itemName !== undefined && !itemName) || (flavour !== undefined && !flavour) ||
+      (quantity !== undefined && (!Number.isInteger(quantity) || quantity < 1 || quantity > 20)) ||
+      (unitPrice !== undefined && (!Number.isFinite(unitPrice) || unitPrice <= 0 || unitPrice > 100000)) ||
+      (deliveryType !== undefined && !["delivery","pickup"].includes(String(deliveryType))) ||
+      (deliveryType === "delivery" && !((deliveryAddress ?? "").trim().length >= 8)) ||
+      (status === undefined && estimate === undefined && paymentStatus === undefined && !hasEdit)) {
+      return fail(res, 400, "Check the order changes and try again.");
+    }
     try {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
-      // Keep status updates and wait-time updates in separate SQL statements.
-      // Number(undefined) becomes NaN in Postgres even when a CASE branch is not used.
-      let rows: (OrderRow & { estimated_wait_minutes: number | null; delivery_type: string; delivery_address: string | null })[];
-      if (status !== undefined && estimate !== undefined) {
-        rows = (await sql`UPDATE orders SET status = ${status}, estimated_wait_minutes = ${Number(estimate)}, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address`) as typeof rows;
-      } else if (status !== undefined) {
-        rows = (await sql`UPDATE orders SET status = ${status}, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address`) as typeof rows;
-      } else {
-        rows = (await sql`UPDATE orders SET estimated_wait_minutes = ${Number(estimate)}, updated_at = NOW() WHERE id = ${orderId} RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address`) as typeof rows;
-      }
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_type TEXT NOT NULL DEFAULT 'pickup'`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid'`;
+      await sql`CREATE TABLE IF NOT EXISTS order_audit_log (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, actor_email TEXT NOT NULL, action TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`;
+      let rows: (OrderRow & { estimated_wait_minutes: number | null; delivery_type: string; delivery_address: string | null; payment_status: string })[];
+      rows = (await sql`UPDATE orders SET
+        status = COALESCE(${status ?? null}, status),
+        estimated_wait_minutes = CASE WHEN ${estimate !== undefined} THEN ${estimate === undefined ? null : Number(estimate)} ELSE estimated_wait_minutes END,
+        payment_status = COALESCE(${paymentStatus ?? null}, payment_status),
+        customer_name = COALESCE(${customerName ?? null}, customer_name),
+        phone = COALESCE(${phone ?? null}, phone),
+        item_name = COALESCE(${itemName ?? null}, item_name),
+        flavour = COALESCE(${flavour ?? null}, flavour),
+        quantity = COALESCE(${quantity ?? null}, quantity),
+        unit_price_rand = COALESCE(${unitPrice ?? null}, unit_price_rand),
+        total_rand = CASE WHEN ${quantity !== undefined || unitPrice !== undefined} THEN COALESCE(${quantity ?? null}, quantity) * COALESCE(${unitPrice ?? null}, unit_price_rand) ELSE total_rand END,
+        delivery_type = COALESCE(${deliveryType ?? null}, delivery_type),
+        delivery_address = CASE WHEN ${deliveryAddress !== undefined} THEN ${deliveryAddress ?? null} ELSE delivery_address END,
+        notes = CASE WHEN ${notes !== undefined} THEN ${notes ?? null} ELSE notes END,
+        updated_at = NOW()
+        WHERE id = ${orderId}
+        RETURNING id, customer_name, phone, item_name, unit_price_rand, deal_id, flavour, quantity, total_rand, notes, status, created_at, estimated_wait_minutes, delivery_type, delivery_address, payment_status`) as typeof rows;
       if (!rows[0]) return fail(res, 404, "Order not found.");
-      const messages: Record<string, string> = {
-        confirmed: "Your order has been confirmed by Grill Craft.", preparing: "Your food is now being prepared on the grill.",
-        ready: "Your order is ready for collection or delivery.", completed: "Your order has been completed. Enjoy!",
-        cancelled: "Your order has been cancelled. Please contact Grill Craft if you need help.", new: "Your order has been received by Grill Craft."
-      };
-      if (status !== undefined) await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, ${status}, ${messages[status as string]})`;
-      if (estimate !== undefined) await sql`INSERT INTO order_events (order_id, event_type, message) VALUES (${orderId}, 'estimate', ${Number(estimate) > 0 ? 'Estimated waiting time updated to ' + Number(estimate) + ' minutes.' : 'Estimated waiting time is not set yet.'})`;
-      return ok(res, { order: { ...toOrder(rows[0]), estimatedWaitMinutes: rows[0].estimated_wait_minutes } });
+      const actions: string[] = [];
+      if (status !== undefined) actions.push("status changed to " + status);
+      if (estimate !== undefined) actions.push("estimated wait set to " + Number(estimate) + " minutes");
+      if (paymentStatus !== undefined) actions.push("payment marked " + paymentStatus.replaceAll("_"," "));
+      if (hasEdit) actions.push("order details edited");
+      const message = actions.join("; ");
+      await sql`INSERT INTO order_audit_log(order_id,actor_email,action,details) VALUES(${orderId},${admin.email},${message},${JSON.stringify(body)})`;
+      await sql`INSERT INTO order_events(order_id,event_type,message) VALUES(${orderId},${paymentStatus !== undefined ? "payment" : hasEdit ? "edited" : status ?? "estimate"},${message})`;
+      return ok(res, { order: { ...toOrder(rows[0]), paymentStatus: rows[0].payment_status } });
     } catch (error) { return publicError(res, error); }
   }
   if (req.method === "GET" && resource === "mine") {
