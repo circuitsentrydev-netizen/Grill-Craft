@@ -8,7 +8,20 @@ const flavours = new Set(["Mozambican Peri-Peri", "Moroccan"]);
 const paymentMethods = new Set(["cash", "eft", "whatsapp"]);
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
+  const resource = typeof req.query?.resource === "string" ? req.query.resource : "";
+  if (req.method === "GET" && resource === "notifications") {
+    if (!adminAuthConfigured()) return fail(res, 503, "Admin access is not configured.");
+    if (!authenticateAdmin(req)) return fail(res, 401, "Sign in to view admin notifications.");
+    try {
+      const sql = database();
+      const rows = await sql`SELECT e.id::text AS id, e.order_id AS "orderId", e.event_type AS type,
+        e.message, e.created_at AS "createdAt", o.customer_name AS "customerName", o.item_name AS "itemName",
+        o.quantity, o.total_rand AS "totalRand", o.status FROM order_events e
+        INNER JOIN orders o ON o.id=e.order_id ORDER BY e.created_at DESC LIMIT 60`;
+      return ok(res, { notifications: rows });
+    } catch (error) { return publicError(res, error); }
+  }
+  if (req.method !== "POST") return methodNotAllowed(res, ["GET", "POST"]);
   if (!requireSameOrigin(req, res)) return;
   if (!adminAuthConfigured()) return fail(res, 503, "Admin access is not configured yet.");
   if (!authenticateAdmin(req)) return fail(res, 401, "Sign in to add an order.");

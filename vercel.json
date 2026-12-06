@@ -28,6 +28,18 @@
       "destination": "/index.html"
     },
     {
+      "source": "/api/orders/:id",
+      "destination": "/api/orders?resource=update&id=:id"
+    },
+    {
+      "source": "/api/admin/notifications",
+      "destination": "/api/admin/orders?resource=notifications"
+    },
+    {
+      "source": "/api/notifications",
+      "destination": "/api/customer-auth?action=notifications"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
