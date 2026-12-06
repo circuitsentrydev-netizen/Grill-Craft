@@ -88,6 +88,8 @@ function PublicSite() {
           const selected = result.deals.find((entry) => entry.id === dealId);
           if (selected) setOrderOffer({ id: selected.id, title: selected.title, priceRand: selected.priceRand });
         }
+        const repeatQuantity = Number(params.get('quantity'));
+        if (Number.isInteger(repeatQuantity) && repeatQuantity >= 1 && repeatQuantity <= 20) setOrderForm(current => ({ ...current, quantity: String(repeatQuantity) }));
         setOrderInfoOpen(true);
         window.history.replaceState({}, '', '/');
       } catch {
@@ -605,6 +607,7 @@ function TrackPage() {
           {order.deliveryType === 'delivery' && <p><strong>Delivery address:</strong> {order.deliveryAddress || 'Address not recorded'}</p>}
           <p className="tracking-total">Total · R{order.totalRand.toFixed(2)}</p>
           <p className="gc-estimated-wait">{order.estimatedWaitMinutes ? 'Estimated wait: about ' + order.estimatedWaitMinutes + ' minutes' : 'Estimated wait will appear when the kitchen updates it.'}</p>
+          {order.deliveryType === 'delivery' && !deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Driver location</h3><p>The driver has not shared a GPS position yet. This section will update automatically as soon as live sharing starts.</p></section>}
           {deliveryLocation && <section className="gc-live-delivery"><h3><MapPin size={18}/> Live delivery location</h3><p>Driver GPS updated {new Date(deliveryLocation.updatedAt).toLocaleTimeString('en-ZA')} · accuracy ±{Math.round(deliveryLocation.accuracy)} m</p><iframe title="Live delivery location" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude + '&z=16&output=embed'} /><a href={'https://www.google.com/maps?q=' + deliveryLocation.latitude + ',' + deliveryLocation.longitude} target="_blank" rel="noreferrer">Open live location in Google Maps <ArrowUpRight size={15}/></a><p className="dialog-footnote">The map refreshes as the driver’s phone sends GPS updates.</p></section>}
           <button className="text-order" type="button" onClick={enableNotifications}>Enable order notifications</button>
           <p className="dialog-footnote">This page checks for updates every 12 seconds while it remains open. Browser notifications require your permission.</p>
