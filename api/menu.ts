@@ -34,7 +34,7 @@ export default async function handler(req:ApiRequest,res:ApiResponse) {
   }
   const body=requestBody(req.body);
   if(req.method==="POST") {
-   const item=validItem(body); if(!item) return fail(res,400,"Enter a meal name, description and a valid price.");
+   const item=validItem(body ?? undefined); if(!item) return fail(res,400,"Enter a meal name, description and a valid price.");
    const base=makeKey(item.title); let key=base;
    for(let suffix=2;suffix<100;suffix++){const exists=await sql`SELECT 1 FROM menu_items WHERE item_key=${key} LIMIT 1` as { '?column?': number }[];if(!exists.length)break;key=base+"_"+suffix;}
    const rows=await sql`INSERT INTO menu_items(item_key,title,price_rand,description,active) VALUES(${key},${item.title},${item.price},${item.description},${item.active}) RETURNING item_key AS key,title,price_rand AS price,description,active` as MenuRow[];
