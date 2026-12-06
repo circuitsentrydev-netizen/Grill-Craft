@@ -508,7 +508,7 @@ function PublicSite() {
 function TrackPage() {
   const [orderId, setOrderId] = useState(new URLSearchParams(window.location.search).get('order') || '');
   const [phone, setPhone] = useState(new URLSearchParams(window.location.search).get('phone') || '');
-  const [order, setOrder] = useState<{ id: string; itemName: string; flavour: string; quantity: number; totalRand: number; status: string; paymentStatus: string; sauceOption: string; createdAt: string } | null>(null);
+  const [order, setOrder] = useState<{ id: string; itemName: string; flavour: string; quantity: number; totalRand: number; status: string; paymentStatus: string; sauceOption: string; createdAt: string; estimatedWaitMinutes: number | null } | null>(null);
   const [events, setEvents] = useState<{ event_type: string; message: string; created_at: string }[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -580,6 +580,7 @@ function TrackPage() {
           <p>{order.itemName} · {order.flavour} · Qty {order.quantity}</p>
           <p>{order.sauceOption === 'smothered' ? 'Smothered sauce for dipping' : 'No extra dipping sauce'}</p>
           <p className="tracking-total">Total · R{order.totalRand.toFixed(2)}</p>
+          <p className="gc-estimated-wait">{order.estimatedWaitMinutes ? 'Estimated wait: about ' + order.estimatedWaitMinutes + ' minutes' : 'Estimated wait will appear when the kitchen updates it.'}</p>
           <button className="text-order" type="button" onClick={enableNotifications}>Enable order notifications</button>
           <p className="dialog-footnote">This page checks for updates every 12 seconds while it remains open. Browser notifications require your permission.</p>
           <h3>Order updates</h3>

@@ -67,7 +67,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     try {
       const sql = database();
       await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_id TEXT`;
-      const rows = await sql`SELECT id, customer_name AS "customerName", phone, item_name AS "itemName", flavour, quantity, total_rand AS "totalRand", status, payment_status AS "paymentStatus", created_at AS "createdAt" FROM orders WHERE customer_id = ${customerId} ORDER BY created_at DESC LIMIT 100`;
+      await sql`ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_wait_minutes INTEGER`;
+      const rows = await sql`SELECT id, customer_name AS "customerName", phone, item_name AS "itemName", flavour, quantity, total_rand AS "totalRand", status, payment_status AS "paymentStatus", created_at AS "createdAt", estimated_wait_minutes AS "estimatedWaitMinutes" FROM orders WHERE customer_id = ${customerId} ORDER BY created_at DESC LIMIT 100`;
       return ok(res, { orders: rows });
     } catch (error) { return publicError(res, error); }
   }
